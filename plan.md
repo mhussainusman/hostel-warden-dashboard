@@ -1,16 +1,16 @@
-# D4 Implementation Plan — Hostel Management System
+# Implementation Plan — Hostel Management System
 
-Status: Initial plan; implementation not started
+Status: Planning approvals recorded; implementation not started
 Date: 25 November 2026
-Current version: plan-v02; plan-v01.md preserves the initial version
+Current version: plan-v06; plan-v01.md through plan-v05.md preserve earlier versions
 Target: Working, integrated demo and submission package within the team's two-day maximum and before the course deadline of 27 November 2026.
-Owners: Member 1–4 placeholders pending names.
+Owners: Hussain (branch Hussain); Zaid (branch Zaid); Hajra (branch Hajra); Yusha (branch Yusha).
 
 ## 1. Objective
 
-Build a local working Hostel Management System for the Warden, based on the D3 PRD and architecture. Deliver prioritized capabilities, validate slice by slice, integrate accepted work, and retain genuine evidence of planning, AI use, checks, human decisions, revisions, and contributions.
+Build a local working Hostel Management System for the Warden on one Windows computer, based on the D3 PRD and architecture. The demo app is localhost-only. Deliver prioritized capabilities, validate slice by slice, integrate accepted work, and retain genuine evidence of planning, AI use, checks, human decisions, revisions, and contributions.
 
-Team-selected stack: React + Node.js + SQLite as one local application. Preserve the eight-component modular monolith, ownership and dependency rules, and constraints in Architecture.md, AGENTS.md, and ADR-001 through ADR-004.
+Team-approved stack and libraries: React + Node.js + SQLite as one local application; exact pins are listed below. Client confirmation under PRD OQ-16 remains pending. Preserve the eight-component modular monolith, ownership and dependency rules, and constraints in Architecture.md, AGENTS.md, and ADR-001 through ADR-004.
 
 ## 2. Scope and priorities
 
@@ -20,38 +20,41 @@ Priority: P0 runnable secure foundation, resident/room records, payments/timelin
 
 ## 3. Team decisions and assumptions
 
-These are team decisions/assumptions, not client-confirmed facts. Full register: D4-decisions-assumptions.md.
+These are team decisions/assumptions, not client-confirmed facts. Full register: decisions-assumptions.md.
 
-- Platform: React frontend, Node.js backend, SQLite, deployed/run locally together.
-- Authentication: one seeded Warden account; only salted bcrypt or Argon2 hash stored. The team chose to follow PRD NFR-05 and ADR-003 reset/lockout rules. Email reset provider/configuration is still open and must be resolved before S01 is accepted.
-- Demo data: consistent seeded sample; at most four Active Residents per Room; prefer 80–100 residents, otherwise label the actual sample size.
-- Dashboard: selected month, paid/unpaid rent totals, resident counts, and room occupancy, with exact formulas/labels recorded before coding.
-- Visitors: existing Active Resident ID required; follow FR-14 rules for duplicate active visits, check-in/out, current list, and historical search; add no edit/delete behavior.
-- Payments: no silent edit or undo of Paid records; use Mark as Paid only and document OQ-22 limitation.
-- CSV: selected month, FR-16 resident fields/totals, header, consistent quoting, predictable filename and download, read-only. Record format details and NFR-06 threshold still open.
+- Platform: approved team choice is React, Node.js, and one SQLite database, run on the Windows computer and reachable only through localhost. Client confirmation under OQ-16 remains pending.
+- Authentication: one seeded Warden account; only a salted bcrypt or Argon2 hash stored. Follow PRD NFR-05 and ADR-003 reset/lockout rules. Use a dedicated Google account for SMTP and as the Warden reset recipient; enable 2-Step Verification and create an App Password before S01 can be accepted. Never commit or share the App Password.
+- Demo data: synthetic data only; seed 100 synthetic Residents across 25 four-bed Rooms for the performance/demo dataset. This does not claim the real hostel has 25 rooms.
+- Dashboard: for the selected month show recorded rent collected (sum of Paid monthly rent), outstanding dues (Unpaid rent plus applicable late fees as of today), Active Resident count, and Occupied/Vacant Room counts calculated from Active Residents. Keep occupancy separate from payment figures (OQ-08, FR-01–03).
+- Visitors: require an existing Active Resident ID; follow FR-14 rules and add no edit/delete behavior. Store check-in/out timestamps in UTC and display them in Windows local time.
+- Payments: show a confirmation before Mark as Paid; no edit/undo for a Paid record in this demo, and document the OQ-22 limitation. Use synthetic payment data only.
+- CSV: selected month, FR-16 fields/totals, UTF-8 with BOM, comma-delimited with consistent CSV quoting, Microsoft Excel as the target, `YYYY-MM-DD` export date, filename `hostel-rent-collection-YYYY-MM.csv`, and target completion within 2 seconds for 100 Residents (OQ-21, NFR-06).
+- Backups: for the demo, make a manual SQLite-consistent backup before and after demo work, stored outside the repository. Decide the production backup policy before real use.
 - Any remaining assumption records its reason and affected requirements. Incomplete features are marked incomplete.
 
 ## 4. Conflict review and open items
 
 | Item | Source | Handling / status |
 |---|---|---|
-| Password reset and lockout | PRD NFR-05; ADR-003; AGENTS.md §§5,7 | Conflict with original suggestion to skip reset. Team selected the approved PRD/ADR rules: one-use email link, expires in 30 minutes; lock after five failed attempts until reset. Email provider/config remains open. D3 files are not edited. |
-| Full source tree | AGENTS.md §6; ADR-004 | Proposal below; team approval required before any code is written. |
-| Libraries | ADR-004 §9; AGENTS.md §7 | Propose exact libraries/versions and get team approval before use. |
+| Password reset and lockout | PRD NFR-05; ADR-003; AGENTS.md §§5,7 | Team selected the approved PRD/ADR rules: one-use email link, expires in 30 minutes; lock after five failed attempts until reset. Gmail SMTP is selected for the demo; create the dedicated account, enable 2-Step Verification, and provision its App Password locally before S01 acceptance. D3 files are not edited. |
+| Platform and access | PRD OQ-16; ADR-001 A-ARCH-01; ADR-003 | Team approved localhost-only on one Windows computer. Client confirmation remains pending; do not bind the app to a LAN interface for the demo. |
+| Full source tree | AGENTS.md §6; ADR-004 | Team approved the tree below before code. The tree root is the existing repository. |
+| Libraries | ADR-004 §9; AGENTS.md §7 | Team approved the exact dependency pins below before installation. Use npm and commit `package-lock.json`. |
 | Seed credentials/secrets | ADR-003; AGENTS.md §§3,5 | Local untracked environment configuration; never hardcode or commit secrets; store only password hash. |
-| Dashboard formulas | PRD OQ-08; FR-01–03 | Team-selected metrics above. Record formulas/labels before coding. |
-| CSV encoding/compatibility | PRD OQ-21; NFR-06; FR-16 | Record encoding, delimiter, filename pattern, spreadsheet target, and practical performance criterion before accepting S13. |
-| Incorrect Paid record | PRD OQ-22; FR-12 | No edit/undo UI under team assumption; document limitation. |
+| Dashboard formulas | PRD OQ-08; FR-01–03 | Team-approved metrics and formulas above; identify them as team assumptions pending client confirmation. |
+| Visitor timestamps | FR-14; BR-06; OQ-18 | Team-approved UTC storage and Windows-local display for timestamps. |
+| CSV encoding/compatibility | PRD OQ-21; NFR-06; FR-16 | Team-approved UTF-8 BOM, comma delimiter, Excel target, ISO-style export date, filename pattern, and 2-second/100-Resident target above. |
+| Incorrect Paid record | PRD OQ-22; FR-12 | Team-approved demo limitation: confirmation before Mark as Paid; no edit/undo workflow; document limitation and do not use synthetic demo as the live financial record. |
 | Save failures | PRD OQ-09; Architecture.md §3.7 | Use one transaction, clear error, retain form data for retry, show only saved data. |
-| Backup policy | PRD OQ-10 | Keep open and document limitation unless team makes a feasible decision. |
+| Backup policy | PRD OQ-10 | Production policy remains open. Demo-only plan: manual SQLite-consistent backup before and after demo work, outside the repository. |
 | Other OQs | PRD §14 | Recheck when a slice touches one. Document assumptions; ask team if user-visible behavior would change. |
 
-### Proposed code folder tree — pending human approval
+### Approved code folder tree
 
-AGENTS.md §6 explicitly says propose the full tree and wait for human approval before writing code. This is a proposal only. The team must approve the exact tree and libraries.
+Approved by the team before implementation, as required by AGENTS.md §6 and ADR-004. The root shown is the existing repository. Dashboard and Search and Report Export have no business-rules or data-access folders and remain read-only.
 
 ~~~text
-hostel-management-system/
+hostel-warden-dashboard/
 ├── authentication/
 │   ├── screens/
 │   ├── application-logic/
@@ -101,13 +104,35 @@ hostel-management-system/
 ├── client-entry.jsx
 ├── server-entry.js
 ├── index.html
+├── vite.config.js
 ├── package.json
-├── [team-approved lockfile]
+├── package-lock.json
 ├── .env.example
 └── .gitignore
 ~~~
 
-Expand the brace notation into actual folders when the tree is approved. Dashboard and Search and Report Export have no business-rules or data-access folders and remain read-only. Only data-access code touches its component’s tables. Keep exactly eight components; public entry point per component; composition roots only wire routes/interfaces and screens.
+Only data-access code touches its component’s tables. Keep exactly eight components; one public entry point per component; composition roots only wire routes/interfaces and screens. `.gitignore` must exclude `.env`, `node_modules`, build output, and the SQLite database. Store the database in a writable Windows user-data location outside the repository. `vite.config.js` is build configuration, not a component.
+
+### Approved runtime and dependency pins
+
+Approved as the minimal direct dependency set for the selected stack (versions reviewed 25 November 2026). Do not install until implementation begins; use exact versions and commit the npm lockfile.
+
+| Purpose | Package | Exact version |
+|---|---|---:|
+| Runtime | Node.js LTS | 26.13.1 |
+| UI | `react` | 19.3.1 |
+| UI renderer | `react-dom` | 19.3.1 |
+| HTTP server | `express` | 5.3.0 |
+| Persistent session middleware | `express-session` | 1.19.0 |
+| SQLite driver | `better-sqlite3` | 13.2.0 |
+| Password hashing | `bcryptjs` | 3.0.3 |
+| SMTP email | `nodemailer` | 10.6.1 |
+| Frontend build tool | `vite` | 8.3.8 |
+| React Vite plugin | `@vitejs/plugin-react` | 6.3.0 |
+
+Use npm 11.20.0 (bundled with Node.js 26.13.1). Authentication sessions must be persisted in the one application SQLite database through Authentication's own data access; do not use express-session's in-memory default or add a second database. SMTP settings for the dedicated Google account: `smtp.gmail.com`, port 587 with STARTTLS (465 with TLS is the alternative). Credentials remain in local environment settings only.
+
+Windows setup risk: `better-sqlite3` is a native addon. Confirm an installable prebuilt binary for the selected Node/Windows architecture; if none is available, native build prerequisites may be needed. The current repository path contains spaces (`E:\Sem 3\ISE\hostel-warden-dashboard`), which its troubleshooting guidance identifies as a possible node-gyp issue. Do not move the project without approval; if installation fails, resolve the build prerequisites or ask before changing location.
 
 ## 5. Prioritized vertical slices
 
@@ -115,30 +140,30 @@ All are Not started. These criteria summarize the PRD; confirm exact acceptance 
 
 | ID | Capability / requirements | Owner | Dependencies | Acceptance criteria summary | Status |
 |---|---|---|---|---|---|
-| S01 P0 | Warden authentication and runnable app foundation — NFR-05, ADR-003 | Member 1 | Tree/libraries approved; email reset configuration chosen | Locally runnable app; one seeded account; salted password hash only; protected requests checked first; email reset link one-use and expires after 30 minutes; lock after five consecutive failures until reset; sign-in attempts recorded; no secrets committed. |
-| S02 P0 | Resident records — FR-10, AC-10.1–10.2 | Member 1 | S01 | Create, find by unique Resident ID, update, transfer and mark Departed as PRD allows; handle invalid input; preserve history; no hard delete. |
-| S03 P0 | Room assignment and capacity — FR-11, AC-11.1–11.3, BR-03 | Member 1 | S02 | Manage approved room data/assignments; refuse fifth Active Resident with clear error and retained form values; calculate Room Status from Active Residents; keep it independent from Payment Status; Room Management records changes in its immutable activity record. |
-| S04 P0 | Room map/details — FR-04–05, AC-04.1–04.4, AC-05.1–05.4 | Member 1 | S03 | Group rooms by floor; display calculated Occupied/Vacant status; vacant rooms grey; show required room/resident details, Join Date and Security Deposit; deposit remains separate from rent. |
-| S05 P0 | Monthly payment record initialization and Mark as Paid — FR-09, FR-12, AC-09.1–09.3, AC-12.1, AC-12.3–12.5 | Member 2 | S02 | Initialize/load monthly Unpaid records per FR-12; mark existing month Paid for full rent only; record payment date; refuse duplicate mark; no amount field/Add Payment form; Payment Management alone writes Payment Records and records each change in its immutable activity record. |
-| S06 P0 | Payment timeline and due/grace/fee — FR-07–09, AC-07.1–07.4, AC-08.1–08.3 | Member 2 | S05 | Show month status, due date, 7-day grace and PKR 500/day from day 8; Paid month late fee zero; missing month Unpaid; verify date boundaries. |
-| S07 P0 | Month selector/dashboard — FR-01–03, AC-01.1–01.3, AC-02.1–02.3, AC-03.1–03.3 | Member 3 | S03, S05; metric formulas agreed | Show selected month paid/unpaid rent totals, resident counts and room occupancy; reconcile to owners’ data; read-only. |
-| S08 P0 | Resident ID search to payment history — FR-06–07, AC-06.1–06.3, AC-07.1–07.4 | Member 3 | S06 | Exact Resident ID finds correct resident and timeline; unknown ID shows clear no-match; view read-only. |
-| S09 P1 | Visitor check-in/out — FR-14, AC-14.1–14.3, AC-14.7–14.8, BR-06 | Member 3 | S02 | Record name, purpose, existing Active Resident ID, check-in/out; reject unknown/Departed resident, duplicate active visitor+resident, and earlier-than-check-in checkout; retain input on failure; Visitor Log records each change in its immutable activity record. |
-| S10 P1 | Current visitors and history search — FR-14, AC-14.3–14.6 | Member 3 | S09 | Show no-checkout records as active; historical search by date or Resident ID; show required fields; no added edit/delete. |
-| S11 P1 | Maintenance record/status — FR-15, AC-15.1–15.4, AC-15.7–15.8, BR-07 | Member 4 | S03 | Create room issue with reporting date; accept only permitted statuses; require valid resolution date for Resolved; reopening to In Progress clears date; retain each change in the immutable Maintenance Tracking activity record. |
-| S12 P1 | Room maintenance history — FR-15, AC-15.5–15.6 | Member 4 | S11 | Show room history whether vacant or occupied; record belongs to Room; activity history not edited. |
-| S13 P1 | Selected-month CSV — FR-16, AC-16.1–16.8, BR-08–09, CON-05–06 | Member 4 | S05, S06; CSV choices recorded | Download month report with required resident fields, applicable fees, totals, month/export date/count; header and consistent quoting; totals reconcile; predictable filename; no Payment Record mutation. |
+| S01 P0 | Warden authentication and runnable app foundation — NFR-05, ADR-003 | Hussain | Approved tree/libraries; dedicated Google SMTP account, 2-Step Verification and local App Password configured | Locally runnable on Windows and localhost only; one seeded account; salted password hash only; protected requests checked first; email reset link one-use and expires after 30 minutes; lock after five consecutive failures until reset; sign-in attempts recorded; no secrets committed. |
+| S02 P0 | Resident records — FR-10, AC-10.1–10.2 | Hussain | S01 | Create, find by unique Resident ID, update, transfer and mark Departed as PRD allows; handle invalid input; preserve history; no hard delete. |
+| S03 P0 | Room assignment and capacity — FR-11, AC-11.1–11.3, BR-03 | Hussain | S02 | Manage approved room data/assignments; refuse fifth Active Resident with clear error and retained form values; calculate Room Status from Active Residents; keep it independent from Payment Status; Room Management records changes in its immutable activity record. |
+| S04 P0 | Room map/details — FR-04–05, AC-04.1–04.4, AC-05.1–05.4 | Hussain | S03 | Group rooms by floor; display calculated Occupied/Vacant status; vacant rooms grey; show required room/resident details, Join Date and Security Deposit; deposit remains separate from rent. |
+| S05 P0 | Monthly payment record initialization and Mark as Paid — FR-09, FR-12, AC-09.1–09.3, AC-12.1, AC-12.3–12.5 | Zaid | S02 | Initialize/load monthly Unpaid records per FR-12; require confirmation before marking Paid; mark existing month Paid for full rent only; record payment date; refuse duplicate mark; no amount field/Add Payment form or undo UI; Payment Management alone writes Payment Records and records each change in its immutable activity record. |
+| S06 P0 | Payment timeline and due/grace/fee — FR-07–09, AC-07.1–07.4, AC-08.1–08.3 | Zaid | S05 | Show month status, due date, 7-day grace and PKR 500/day from day 8; Paid month late fee zero; missing month Unpaid; verify date boundaries. |
+| S07 P0 | Month selector/dashboard — FR-01–03, AC-01.1–01.3, AC-02.1–02.3, AC-03.1–03.3 | Hajra | S03, S05; approved metric formulas | Show selected-month recorded rent collected (Paid rent), outstanding dues (Unpaid rent plus applicable late fees as of today), Active Resident count, and Occupied/Vacant Room counts calculated from Active Residents; keep occupancy separate from payment figures; reconcile to owners’ data; read-only. |
+| S08 P0 | Resident ID search to payment history — FR-06–07, AC-06.1–06.3, AC-07.1–07.4 | Hajra | S06 | Exact Resident ID finds correct resident and timeline; unknown ID shows clear no-match; view read-only. |
+| S09 P1 | Visitor check-in/out — FR-14, AC-14.1–14.3, AC-14.7–14.8, BR-06 | Hajra | S02 | Record name, purpose, existing Active Resident ID, check-in/out; store timestamps in UTC and display in Windows local time; reject unknown/Departed resident, duplicate active visitor+resident, and earlier-than-check-in checkout; retain input on failure; Visitor Log records each change in its immutable activity record. |
+| S10 P1 | Current visitors and history search — FR-14, AC-14.3–14.6 | Hajra | S09 | Show no-checkout records as active; historical search by date or Resident ID; show required fields; no added edit/delete. |
+| S11 P1 | Maintenance record/status — FR-15, AC-15.1–15.4, AC-15.7–15.8, BR-07 | Yusha | S03 | Create room issue with reporting date; accept only permitted statuses; require valid resolution date for Resolved; reopening to In Progress clears date; retain each change in the immutable Maintenance Tracking activity record. |
+| S12 P1 | Room maintenance history — FR-15, AC-15.5–15.6 | Yusha | S11 | Show room history whether vacant or occupied; record belongs to Room; activity history not edited. |
+| S13 P1 | Selected-month CSV — FR-16, AC-16.1–16.8, BR-08–09, CON-05–06 | Yusha | S05, S06; approved CSV settings | Download selected-month report with required resident fields, applicable fees, totals, month/export date/count; UTF-8 with BOM, comma-delimited and consistently quoted for Excel; export date `YYYY-MM-DD`; filename `hostel-rent-collection-YYYY-MM.csv`; complete within 2 seconds for 100 Residents; totals reconcile; no Payment Record mutation. |
 
 ### Four Copilot project chats and branches
 
 One persistent chat per member; several clearly labeled slice loops can be kept within that chat. Record actual prompt/task and commit references in the workflow log.
 
-- D4 | Member 1 | Setup, Residents & Rooms — S01–S04; branch d4/member-1-foundation
-- D4 | Member 2 | Payments & Timeline — S05–S06; branch d4/member-2-payments
-- D4 | Member 3 | Dashboard, Search & Visitors — S07–S10; branch d4/member-3-warden-flows
-- D4 | Member 4 | Maintenance & CSV Export — S11–S13; branch d4/member-4-reports
+- Hussain | Kickoff, Baseline, Residents & Rooms — S01–S04; branch Hussain
+- Zaid | Payments & Timeline — S05–S06; branch Zaid
+- Hajra | Dashboard, Search & Visitors — S07–S10; branch Hajra
+- Yusha | Maintenance & CSV Export — S11–S13; branch Yusha
 
-Replace placeholders once names are supplied. Member 1 has setup load; rebalance after S01 if needed. Do not ask Copilot to implement the whole product in one prompt or allow multiple members to edit the same branch simultaneously.
+The team roster and matching branch names are Hussain, Zaid, Hajra, and Yusha. Hussain coordinates kickoff and the baseline setup; rebalance after S01 if needed. Do not ask Copilot to implement the whole product in one prompt or allow multiple members to edit the same branch simultaneously.
 
 ## 6. Implementation loop and quality gates
 
@@ -148,7 +173,7 @@ Apply gates before coding (scope/criteria ready), after coding (functional and n
 
 ## 7. Two-day working schedule
 
-Day 1: kickoff; approve code tree/libraries; choose email provider/config; create GitHub main branch and four member branches; preserve D3 context; implement S01 and core dependent P0 slices; keep evidence current. Agree interfaces before parallel module work.
+Day 1: kickoff; approvals recorded; configure the dedicated Gmail SMTP account locally; create GitHub main branch and four member branches; preserve D3 context; implement S01 and core dependent P0 slices; keep evidence current. Agree interfaces before parallel module work.
 
 Day 2: finish P0 then P1 slices in dependency order; integrate accepted changes regularly; run regression and end-to-end flows; verify NFRs where practical; complete actual run instructions, logs, report and demo rehearsal. If time runs out, mark incomplete scope honestly and keep an integrated demonstrable core.
 
@@ -156,5 +181,5 @@ Two days is an aggressive target, not a claim that all slices will be complete. 
 
 ## 8. Plan history and current status
 
-plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the proposed code tree and makes immutable activity-record checks explicit for each data-changing slice. Keep plan.md as latest; before future material changes, preserve the previous state as the next numbered copy and record the reason. No implementation, feature tests, AI implementation chats, merges, or member contributions have been recorded yet. All slices are Not started; do not fill evidence with invented activity.
+plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the code tree and makes immutable activity-record checks explicit for each data-changing slice. plan-v03 records the member names and matching branch names. plan-v04 records the pre-approval plan. plan-v05 preserves the current plan immediately before this approval update. plan-v06 records the approved platform/access mode, folder tree, exact dependencies, Gmail SMTP choice, demo-data boundary, and S07/S09/S13 baselines from kickoff. Client confirmation remains pending for OQ-16 and the selected assumptions. No implementation or feature tests have been recorded; all slices remain Not started. Do not fill evidence with invented activity.
 
