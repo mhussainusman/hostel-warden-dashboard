@@ -18,6 +18,7 @@ const ACTIVE_RESIDENT = {
   residentId: 'R-100',
   fullName: 'Synthetic Active Resident',
   status: 'Active',
+  joinDate: '2026-03-01',
 };
 
 function createFixture(t, {
@@ -282,6 +283,8 @@ test('protects Payment Management routes and serves authenticated initialization
 
   const unauthorizedRead = await fetch(`${baseUrl}/api/payments/2026-03`);
   assert.equal(unauthorizedRead.status, 401);
+  const unauthorizedTimeline = await fetch(`${baseUrl}/api/payments/R-100/timeline`);
+  assert.equal(unauthorizedTimeline.status, 401);
   const unauthorizedWrite = await fetch(`${baseUrl}/api/payments/2026-03/initialize`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -312,6 +315,12 @@ test('protects Payment Management routes and serves authenticated initialization
   assert.equal(initialize.status, 200);
   assert.equal((await initialize.json())[0].status, 'Unpaid');
 
+  const timelineBeforePayment = await fetch(`${baseUrl}/api/payments/R-100/timeline`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(timelineBeforePayment.status, 200);
+  assert.equal((await timelineBeforePayment.json()).months[0].status, 'Unpaid');
+
   const markPaid = await fetch(`${baseUrl}/api/payments/2026-03/R-100/mark-paid`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: cookie },
@@ -319,6 +328,11 @@ test('protects Payment Management routes and serves authenticated initialization
   });
   assert.equal(markPaid.status, 200);
   assert.equal((await markPaid.json()).status, 'Paid');
+  const timelineAfterPayment = await fetch(`${baseUrl}/api/payments/R-100/timeline`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(timelineAfterPayment.status, 200);
+  assert.equal((await timelineAfterPayment.json()).months[0].status, 'Paid');
 });
 
 function listJavaScriptFiles(directory) {

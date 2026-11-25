@@ -61,6 +61,8 @@ export function createApplication(authentication, {
   }
 
   if (paymentManagement) {
+    // FR-07, FR-08: Read one Resident's timeline from Payment Management's owning interface.
+    app.get('/api/payments/:residentId/timeline', paymentManagement.getResidentTimeline);
     // FR-09, FR-12: Read the selected month's Payment Records through Payment Management.
     app.get('/api/payments/:month', paymentManagement.getMonth);
     // FR-12: Initialize Unpaid records only after explicit Warden action.

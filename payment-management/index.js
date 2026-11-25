@@ -19,7 +19,7 @@ function createHandler(handler) {
   };
 }
 
-// FR-09, FR-12: Payment Management public interface; root composition registers authenticated routes.
+// FR-07–09, FR-12: Payment Management public interface; root composition registers authenticated routes.
 export function createPaymentManagement({ databasePath, residentManagement, now } = {}) {
   const repository = createPaymentRepository({ databasePath });
   let service;
@@ -37,6 +37,10 @@ export function createPaymentManagement({ databasePath, residentManagement, now 
 
     getMonth: createHandler((request, response) => {
       response.json(service.getMonth(request.params.month));
+    }),
+
+    getResidentTimeline: createHandler((request, response) => {
+      response.json(service.getResidentTimeline(request.params.residentId));
     }),
 
     initializeMonth: createHandler((request, response) => {

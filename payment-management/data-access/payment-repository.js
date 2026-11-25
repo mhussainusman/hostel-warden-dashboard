@@ -1,6 +1,6 @@
 import { openDatabase } from '../../shared/database-connection.js';
 
-// FR-09, FR-12, ADR-002: Payment Management persists only Payment Records and its activity.
+// FR-07–09, FR-12, ADR-002: Payment Management persists and reads only Payment Records and its activity.
 export function createPaymentRepository({ databasePath } = {}) {
   const database = openDatabase(databasePath);
 
@@ -41,6 +41,12 @@ export function createPaymentRepository({ databasePath } = {}) {
     WHERE resident_id = ? AND billing_month < ?
     ORDER BY billing_month DESC
     LIMIT 1
+  `);
+  const listRecordsForResident = database.prepare(`
+    SELECT resident_id, billing_month, rent_amount, due_date, payment_date, status
+    FROM payment_records
+    WHERE resident_id = ?
+    ORDER BY billing_month ASC
   `);
   const insertPaymentRecord = database.prepare(`
     INSERT INTO payment_records (resident_id, billing_month, rent_amount, due_date, payment_date, status)
@@ -98,6 +104,9 @@ export function createPaymentRepository({ databasePath } = {}) {
     },
     getLatestRentAmount(residentId, billingMonth) {
       return getLatestRentAmount.get(residentId, billingMonth)?.rent_amount ?? null;
+    },
+    listRecordsForResident(residentId) {
+      return listRecordsForResident.all(residentId);
     },
     initializeMonth,
     markPaid,
