@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { createAuthentication } from './authentication/index.js';
+import { createPaymentManagement } from './payment-management/index.js';
 import { createResidentManagement } from './resident-management/index.js';
 import { createRoomManagement } from './room-management/index.js';
 
@@ -12,6 +13,7 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 export function createApplication(authentication, {
   residentManagement,
   roomManagement,
+  paymentManagement,
   viteMiddleware,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
@@ -56,6 +58,15 @@ export function createApplication(authentication, {
     app.post('/api/rooms', roomManagement.createRoom);
     // FR-11, AC-11.1: Update Room-owned floor grouping data.
     app.patch('/api/rooms/:roomId', roomManagement.updateRoom);
+  }
+
+  if (paymentManagement) {
+    // FR-09, FR-12: Read the selected month's Payment Records through Payment Management.
+    app.get('/api/payments/:month', paymentManagement.getMonth);
+    // FR-12: Initialize Unpaid records only after explicit Warden action.
+    app.post('/api/payments/:month/initialize', paymentManagement.initializeMonth);
+    // FR-09, FR-12: Mark full rent Paid only after the Warden confirms.
+    app.post('/api/payments/:month/:residentId/mark-paid', paymentManagement.markPaid);
   }
 
   // NFR-05: Unknown API routes remain behind Authentication.
@@ -118,6 +129,7 @@ async function startServer() {
   let vite;
   let residentManagement;
   let roomManagement;
+  let paymentManagement;
   try {
     const roomManagementInterface = {
       getRoomCapacity(roomId) {
@@ -126,6 +138,7 @@ async function startServer() {
     };
     residentManagement = createResidentManagement({ roomManagement: roomManagementInterface });
     roomManagement = createRoomManagement({ residentManagement });
+    paymentManagement = createPaymentManagement({ residentManagement });
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -140,6 +153,7 @@ async function startServer() {
     const app = createApplication(authentication, {
       residentManagement,
       roomManagement,
+      paymentManagement,
       viteMiddleware: vite?.middlewares,
       serveFrontend: !developmentMode,
     });
@@ -151,6 +165,7 @@ async function startServer() {
       server.close(() => {
         vite?.close();
         roomManagement.close();
+        paymentManagement.close();
         residentManagement.close();
         authentication.close();
       });
@@ -160,6 +175,7 @@ async function startServer() {
   } catch (error) {
     await vite?.close();
     roomManagement?.close();
+    paymentManagement?.close();
     residentManagement?.close();
     authentication.close();
     throw error;
