@@ -15,7 +15,7 @@ Record actual slice-by-slice AI-native work as it happens. Do not invent prompts
 | S08 | | | | | | | | | | | | | | |
 | S09 | | | | | | | | | | | | | | |
 | S10 | | | | | | | | | | | | | | |
-| S11 | | | | | | | | | | | | | | |
+| S11 | FR-15, AC-15.1–15.4, AC-15.7–15.8, BR-07 | Yusha | The exact Maintenance schema was approved before implementation; Room Management's public room-existence/capacity interface is available | HITL; schema approval was obtained and implementation remained within Maintenance Tracking | Current Copilot session; no external task reference recorded | AGENTS.md; PRD FR-15 and the listed ACs; Architecture.md §§6.1 and 7.1, Conversation 10; ADR-001–004; plan-v15; DEC-19; S03 Room public interface | Added maintenance records/status rules, transactional repository writes, immutable activity, authenticated routes, and the create/status UI. Unknown Rooms are refused; resolved records require valid in-range resolution dates; reopening clears resolution date. No Resident or Room Management data writes. | Focused S11 tests 7/7; full `npm test` 34/34; `npm run build`; `git diff --check`; Node.js/npm versions | All checks passed using Node.js 26.13.1/npm 11.20.0 via npx; checks cover unknown Room, status/date rules, reopen, rollback, Authentication, approved schema, and no extra Pending reopen control. | Pass in the available Node.js 26.13.1/npm 11.20.0 runtime | User accepted S11 on 25 November 2026 before requesting publication | plan-v15 | No commit yet; branch `agents/yusha-branch-work`; requested target `origin/Yusha` |
 | S12 | | | | | | | | | | | | | | |
 | S13 | | | | | | | | | | | | | | |
 

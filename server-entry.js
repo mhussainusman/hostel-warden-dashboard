@@ -5,6 +5,7 @@ import { createServer as createViteServer } from 'vite';
 import { createAuthentication } from './authentication/index.js';
 import { createResidentManagement } from './resident-management/index.js';
 import { createRoomManagement } from './room-management/index.js';
+import { createMaintenanceTracking } from './maintenance-tracking/index.js';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -12,6 +13,7 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 export function createApplication(authentication, {
   residentManagement,
   roomManagement,
+  maintenanceTracking,
   viteMiddleware,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
@@ -56,6 +58,15 @@ export function createApplication(authentication, {
     app.post('/api/rooms', roomManagement.createRoom);
     // FR-11, AC-11.1: Update Room-owned floor grouping data.
     app.patch('/api/rooms/:roomId', roomManagement.updateRoom);
+  }
+
+  if (maintenanceTracking) {
+    // FR-15, AC-15.1–15.4: Create and list Room Maintenance Records.
+    app.get('/api/maintenance-records', maintenanceTracking.listRecords);
+    app.post('/api/maintenance-records', maintenanceTracking.createRecord);
+    // FR-15, AC-15.3, AC-15.7: Update status and reopen Resolved Records.
+    app.get('/api/maintenance-records/:maintenanceRecordId', maintenanceTracking.getRecord);
+    app.patch('/api/maintenance-records/:maintenanceRecordId/status', maintenanceTracking.updateStatus);
   }
 
   // NFR-05: Unknown API routes remain behind Authentication.
@@ -118,6 +129,7 @@ async function startServer() {
   let vite;
   let residentManagement;
   let roomManagement;
+  let maintenanceTracking;
   try {
     const roomManagementInterface = {
       getRoomCapacity(roomId) {
@@ -126,6 +138,13 @@ async function startServer() {
     };
     residentManagement = createResidentManagement({ roomManagement: roomManagementInterface });
     roomManagement = createRoomManagement({ residentManagement });
+    maintenanceTracking = createMaintenanceTracking({
+      roomManagement: {
+        getRoomCapacity(roomId) {
+          return roomManagement.getRoomCapacity(roomId);
+        },
+      },
+    });
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -140,6 +159,7 @@ async function startServer() {
     const app = createApplication(authentication, {
       residentManagement,
       roomManagement,
+      maintenanceTracking,
       viteMiddleware: vite?.middlewares,
       serveFrontend: !developmentMode,
     });
@@ -150,6 +170,7 @@ async function startServer() {
     const shutdown = () => {
       server.close(() => {
         vite?.close();
+        maintenanceTracking?.close();
         roomManagement.close();
         residentManagement.close();
         authentication.close();
@@ -159,6 +180,7 @@ async function startServer() {
     process.once('SIGTERM', shutdown);
   } catch (error) {
     await vite?.close();
+    maintenanceTracking?.close();
     roomManagement?.close();
     residentManagement?.close();
     authentication.close();
