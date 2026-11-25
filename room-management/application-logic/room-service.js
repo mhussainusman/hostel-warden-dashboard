@@ -1,0 +1,117 @@
+import {
+  ROOM_CAPACITY,
+  normalizeRoomField,
+  validateRoomFields,
+  validateRoomUpdate,
+} from '../business-rules/room-rules.js';
+
+// FR-11, AC-11.1–11.3: Room Management use cases and calculated Room Status.
+export class RoomManagementError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'RoomManagementError';
+    this.status = status;
+  }
+}
+
+function toRoom(row, activeResidents) {
+  const residentCount = activeResidents.filter(
+    (resident) => resident.status === 'Active' && resident.roomId === row.room_id,
+  ).length;
+  return {
+    roomId: row.room_id,
+    floor: row.floor,
+    capacity: row.capacity,
+    roomStatus: residentCount > 0 ? 'Occupied' : 'Vacant',
+  };
+}
+
+function ensureObject(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new RoomManagementError('Room details must be sent as an object.', 400);
+  }
+}
+
+function validateRoomId(value) {
+  try {
+    return normalizeRoomField(value, 'Room ID');
+  } catch (error) {
+    throw new RoomManagementError(error.message, 400);
+  }
+}
+
+function mapValidationError(operation) {
+  try {
+    return operation();
+  } catch (error) {
+    throw new RoomManagementError(error.message, 400);
+  }
+}
+
+function isDuplicateRoomId(error) {
+  return error.code === 'SQLITE_CONSTRAINT_PRIMARYKEY' || error.code === 'SQLITE_CONSTRAINT_UNIQUE';
+}
+
+// FR-11: Room Status uses Resident Management's public residents-by-Room query.
+export function createRoomService({ repository, residentManagement, now = Date.now }) {
+  if (!residentManagement || typeof residentManagement.listResidentsByRoomId !== 'function') {
+    throw new TypeError('Room Management requires Resident Management’s public listResidentsByRoomId interface.');
+  }
+
+  return {
+    listRooms() {
+      return repository.listRooms().map((room) => (
+        toRoom(room, residentManagement.listResidentsByRoomId(room.room_id))
+      ));
+    },
+
+    createRoom(data) {
+      ensureObject(data);
+      const fields = mapValidationError(() => validateRoomFields(data));
+      const providedFields = Object.keys(data);
+      if (providedFields.some((field) => !['roomId', 'floor', 'capacity'].includes(field))) {
+        throw new RoomManagementError('Only Room ID, Floor, and the fixed capacity are accepted.', 400);
+      }
+      if (data.capacity !== undefined && data.capacity !== ROOM_CAPACITY) {
+        throw new RoomManagementError('Every Room has a fixed capacity of 4 beds.', 400);
+      }
+
+      try {
+        const residentsInRoom = residentManagement.listResidentsByRoomId(fields.roomId);
+        return toRoom(
+          repository.createRoom({ ...fields, recordedAt: now() }),
+          residentsInRoom,
+        );
+      } catch (error) {
+        if (isDuplicateRoomId(error)) {
+          throw new RoomManagementError('That Room ID already exists.', 409);
+        }
+        throw error;
+      }
+    },
+
+    updateRoom(roomIdInput, data) {
+      ensureObject(data);
+      const roomId = validateRoomId(roomIdInput);
+      const fields = mapValidationError(() => validateRoomUpdate(data));
+      const currentRoom = repository.getRoom(roomId);
+      if (!currentRoom) {
+        throw new RoomManagementError('Room not found.', 404);
+      }
+
+      const residentsInRoom = residentManagement.listResidentsByRoomId(roomId);
+      const updatedRoom = repository.saveRoomUpdate({
+        roomId,
+        ...fields,
+        recordedAt: now(),
+      });
+      return toRoom(updatedRoom, residentsInRoom);
+    },
+
+    getRoomCapacity(roomIdInput) {
+      const roomId = validateRoomId(roomIdInput);
+      const room = repository.getRoom(roomId);
+      return room ? { roomId: room.room_id, capacity: room.capacity } : null;
+    },
+  };
+}

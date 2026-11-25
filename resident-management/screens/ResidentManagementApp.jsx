@@ -19,6 +19,7 @@ function createEmptyForm() {
   return {
     residentId: '',
     fullName: '',
+    roomId: '',
     joinDate: '',
     securityDeposit: '',
   };
@@ -30,6 +31,7 @@ export default function ResidentManagementApp() {
   const [searchResidentId, setSearchResidentId] = useState('');
   const [selectedResident, setSelectedResident] = useState(null);
   const [editForm, setEditForm] = useState(null);
+  const [transferRoomId, setTransferRoomId] = useState('');
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -54,6 +56,7 @@ export default function ResidentManagementApp() {
         method: 'POST',
         body: JSON.stringify({
           ...createForm,
+          roomId: createForm.roomId.trim() || null,
           securityDeposit: Number(createForm.securityDeposit),
         }),
       });
@@ -65,6 +68,7 @@ export default function ResidentManagementApp() {
         joinDate: resident.joinDate,
         securityDeposit: String(resident.securityDeposit),
       });
+      setTransferRoomId(resident.roomId || '');
       setMessage('Resident created.');
     });
   }
@@ -81,6 +85,7 @@ export default function ResidentManagementApp() {
         joinDate: resident.joinDate,
         securityDeposit: String(resident.securityDeposit),
       });
+      setTransferRoomId(resident.roomId || '');
       setMessage('');
     });
   }
@@ -114,6 +119,22 @@ export default function ResidentManagementApp() {
     });
   }
 
+  async function assignOrTransferResident(event) {
+    event.preventDefault();
+    await submit(async () => {
+      const resident = await requestJson(
+        `/api/residents/${encodeURIComponent(selectedResident.residentId)}/transfer`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ roomId: transferRoomId }),
+        },
+      );
+      setSelectedResident(resident);
+      setTransferRoomId(resident.roomId);
+      setMessage(resident.roomId ? `Resident assigned to Room ${resident.roomId}.` : 'Room assignment updated.');
+    });
+  }
+
   return (
     <section className="resident-management" aria-labelledby="resident-management-title">
       <header className="resident-heading">
@@ -122,10 +143,6 @@ export default function ResidentManagementApp() {
           <h2 id="resident-management-title">Resident records</h2>
         </div>
       </header>
-
-      <p className="resident-scope-note">
-        Room assignment and transfers are unavailable until Room Management provides its production Room ID and capacity check.
-      </p>
 
       {message && <p className="notice" role="status">{message}</p>}
       {errorMessage && <p className="notice error" role="alert">{errorMessage}</p>}
@@ -147,6 +164,12 @@ export default function ResidentManagementApp() {
               value={createForm.fullName}
               onChange={(event) => setCreateForm({ ...createForm, fullName: event.target.value })}
               required
+            />
+            <label htmlFor="new-resident-room-id">Room ID (optional)</label>
+            <input
+              id="new-resident-room-id"
+              value={createForm.roomId}
+              onChange={(event) => setCreateForm({ ...createForm, roomId: event.target.value })}
             />
             <label htmlFor="new-resident-join-date">Join Date</label>
             <input
@@ -188,6 +211,20 @@ export default function ResidentManagementApp() {
               <h3>Resident {selectedResident.residentId}</h3>
               <p><strong>Status:</strong> {selectedResident.status}</p>
               <p><strong>Room ID:</strong> {selectedResident.roomId || 'Not assigned'}</p>
+              {selectedResident.status === 'Active' && (
+                <form onSubmit={assignOrTransferResident}>
+                  <label htmlFor="resident-destination-room">Assign or transfer to Room ID</label>
+                  <input
+                    id="resident-destination-room"
+                    value={transferRoomId}
+                    onChange={(event) => setTransferRoomId(event.target.value)}
+                    required
+                  />
+                  <button type="submit" disabled={busy}>
+                    {busy ? 'Saving…' : 'Assign / Transfer Room'}
+                  </button>
+                </form>
+              )}
               <form onSubmit={updateResident}>
                 <label htmlFor="edit-resident-name">Full Name</label>
                 <input

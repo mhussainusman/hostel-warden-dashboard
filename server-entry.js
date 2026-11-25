@@ -4,12 +4,14 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { createAuthentication } from './authentication/index.js';
 import { createResidentManagement } from './resident-management/index.js';
+import { createRoomManagement } from './room-management/index.js';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 // NFR-05: Root composition wires Authentication routes and protects all other API routes.
 export function createApplication(authentication, {
   residentManagement,
+  roomManagement,
   viteMiddleware,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
@@ -41,8 +43,17 @@ export function createApplication(authentication, {
     app.patch('/api/residents/:residentId', residentManagement.updateResident);
     // FR-10, AC-10.2: Mark a Resident Departed without deleting the record.
     app.post('/api/residents/:residentId/depart', residentManagement.markDeparted);
-    // FR-10, AC-10.2: Refuse transfers until Room Management can confirm capacity.
+    // FR-10, AC-10.2: Assign or transfer only after Room Management confirms Room ID and capacity.
     app.post('/api/residents/:residentId/transfer', residentManagement.transferResident);
+  }
+
+  if (roomManagement) {
+    // FR-11, AC-11.1–11.3: List Rooms with Room Status calculated by Room Management.
+    app.get('/api/rooms', roomManagement.listRooms);
+    // FR-11, AC-11.1: Create Room master data owned by Room Management.
+    app.post('/api/rooms', roomManagement.createRoom);
+    // FR-11, AC-11.1: Update Room-owned floor grouping data.
+    app.patch('/api/rooms/:roomId', roomManagement.updateRoom);
   }
 
   // NFR-05: Unknown API routes remain behind Authentication.
@@ -104,8 +115,15 @@ async function startServer() {
   const developmentMode = process.argv.includes('--dev');
   let vite;
   let residentManagement;
+  let roomManagement;
   try {
-    residentManagement = createResidentManagement();
+    const roomManagementInterface = {
+      getRoomCapacity(roomId) {
+        return roomManagement.getRoomCapacity(roomId);
+      },
+    };
+    residentManagement = createResidentManagement({ roomManagement: roomManagementInterface });
+    roomManagement = createRoomManagement({ residentManagement });
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -119,6 +137,7 @@ async function startServer() {
 
     const app = createApplication(authentication, {
       residentManagement,
+      roomManagement,
       viteMiddleware: vite?.middlewares,
       serveFrontend: !developmentMode,
     });
@@ -129,6 +148,7 @@ async function startServer() {
     const shutdown = () => {
       server.close(() => {
         vite?.close();
+        roomManagement.close();
         residentManagement.close();
         authentication.close();
       });
@@ -137,6 +157,7 @@ async function startServer() {
     process.once('SIGTERM', shutdown);
   } catch (error) {
     await vite?.close();
+    roomManagement?.close();
     residentManagement?.close();
     authentication.close();
     throw error;

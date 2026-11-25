@@ -20,9 +20,15 @@ function createHandler(handler) {
 }
 
 // FR-10, AC-10.1–10.2: Resident Management public interface; routes are registered by the root composition.
-export function createResidentManagement({ databasePath, now } = {}) {
+export function createResidentManagement({ databasePath, roomManagement, now } = {}) {
   const repository = createResidentRepository({ databasePath });
-  const service = createResidentService({ repository, now });
+  let service;
+  try {
+    service = createResidentService({ repository, roomManagement, now });
+  } catch (error) {
+    repository.close();
+    throw error;
+  }
 
   return {
     close() {

@@ -48,13 +48,43 @@ function validateResidentFields({ fullName, joinDate, securityDeposit }) {
   }
 }
 
-function rejectRoomAssignment(data) {
-  if (
-    Object.prototype.hasOwnProperty.call(data, 'roomId')
-    || Object.prototype.hasOwnProperty.call(data, 'room_id')
-  ) {
+function normalizeOptionalRoomId(value) {
+  if (value === undefined || value === null || value === '') {
+    return null;
+  }
+  try {
+    return normalizeResidentText(value, 'Room ID');
+  } catch (error) {
+    throw new ResidentManagementError(error.message, 400);
+  }
+}
+
+function validateTransferRoomId(value) {
+  try {
+    return normalizeResidentText(value, 'Room ID');
+  } catch (error) {
+    throw new ResidentManagementError(error.message, 400);
+  }
+}
+
+function confirmRoomCapacity(roomManagement, roomId) {
+  const room = roomManagement.getRoomCapacity(roomId);
+  if (!room) {
+    throw new ResidentManagementError('Room ID was not found. Choose an existing Room.', 400);
+  }
+  if (room.roomId !== roomId || !Number.isSafeInteger(room.capacity) || room.capacity !== 4) {
+    throw new Error('Room Management returned an invalid Room ID/capacity confirmation.');
+  }
+  return room.capacity;
+}
+
+function ensureRoomHasCapacity(repository, roomId, capacity, excludedResidentId = null) {
+  const activeResidentCount = repository.listResidentsByRoomId(roomId).filter(
+    (resident) => resident.status === 'Active' && resident.resident_id !== excludedResidentId,
+  ).length;
+  if (activeResidentCount >= capacity) {
     throw new ResidentManagementError(
-      'Room assignment and transfer require Room Management confirmation and are not available in this S02 scope.',
+      `Room ${roomId} is full. A Room can have no more than ${capacity} Active Residents.`,
       409,
     );
   }
@@ -71,20 +101,33 @@ function isDuplicateResidentId(error) {
 }
 
 // FR-10, AC-10.1–10.2: Creates use cases over Resident-owned persistence.
-export function createResidentService({ repository, now = Date.now }) {
+export function createResidentService({ repository, roomManagement, now = Date.now }) {
+  if (!roomManagement || typeof roomManagement.getRoomCapacity !== 'function') {
+    throw new TypeError('Resident Management requires Room Management’s public getRoomCapacity interface.');
+  }
+
   return {
     createResident(data) {
       ensureObject(data);
-      rejectRoomAssignment(data);
       if (Object.prototype.hasOwnProperty.call(data, 'status')) {
         throw new ResidentManagementError('A new Resident is always Active.', 400);
+      }
+      const allowedFields = ['residentId', 'fullName', 'roomId', 'joinDate', 'securityDeposit'];
+      if (Object.keys(data).some((field) => !allowedFields.includes(field))) {
+        throw new ResidentManagementError('One or more Resident fields are not supported.', 400);
       }
 
       const residentId = validateResidentId(data.residentId);
       const residentFields = validateResidentFields(data);
+      const roomId = normalizeOptionalRoomId(data.roomId);
+      if (roomId !== null) {
+        const capacity = confirmRoomCapacity(roomManagement, roomId);
+        ensureRoomHasCapacity(repository, roomId, capacity);
+      }
       try {
         return toResident(repository.createResident({
           residentId,
+          roomId,
           ...residentFields,
           recordedAt: now(),
         }));
@@ -102,12 +145,11 @@ export function createResidentService({ repository, now = Date.now }) {
 
     updateResident(residentIdInput, data) {
       ensureObject(data);
-      rejectRoomAssignment(data);
       const editableFields = ['fullName', 'joinDate', 'securityDeposit'];
       const providedFields = Object.keys(data);
       if (providedFields.some((field) => !editableFields.includes(field))) {
         throw new ResidentManagementError(
-          'Only Full Name, Join Date, and Security Deposit can be updated here. Use the departure action to change Resident Status.',
+          'Only Full Name, Join Date, and Security Deposit can be updated here. Use the transfer action to change Room ID or the departure action to change Resident Status.',
           400,
         );
       }
@@ -148,11 +190,38 @@ export function createResidentService({ repository, now = Date.now }) {
       return toResident(repository.saveDeparture({ residentId, recordedAt: now() }));
     },
 
-    transferResident() {
-      throw new ResidentManagementError(
-        'Room assignment and transfer require Room Management confirmation and are not available in this S02 scope.',
-        409,
-      );
+    transferResident(residentIdInput, data) {
+      ensureObject(data);
+      if (Object.keys(data).some((field) => field !== 'roomId')) {
+        throw new ResidentManagementError('Only the destination Room ID is accepted for assignment or transfer.', 400);
+      }
+
+      const residentId = validateResidentId(residentIdInput);
+      const roomId = validateTransferRoomId(data.roomId);
+      const resident = repository.getResident(residentId);
+      if (!resident) {
+        throw new ResidentManagementError('Resident not found.', 404);
+      }
+      if (resident.status !== 'Active') {
+        throw new ResidentManagementError('A Departed Resident cannot be assigned or transferred to a Room.', 409);
+      }
+      if (resident.room_id === roomId) {
+        throw new ResidentManagementError('This Resident is already assigned to that Room.', 409);
+      }
+
+      const capacity = confirmRoomCapacity(roomManagement, roomId);
+      ensureRoomHasCapacity(repository, roomId, capacity, residentId);
+      const action = resident.room_id === null ? `Assigned to Room ${roomId}` : `Transferred to Room ${roomId}`;
+      const updatedResident = repository.saveRoomChange({
+        residentId,
+        roomId,
+        action,
+        recordedAt: now(),
+      });
+      if (!updatedResident) {
+        throw new ResidentManagementError('Resident is no longer Active and could not be assigned.', 409);
+      }
+      return toResident(updatedResident);
     },
 
     listResidents() {

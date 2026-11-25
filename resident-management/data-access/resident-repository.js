@@ -46,7 +46,7 @@ export function createResidentRepository({ databasePath } = {}) {
   `);
   const insertResident = database.prepare(`
     INSERT INTO residents (resident_id, full_name, room_id, join_date, security_deposit, status)
-    VALUES (?, ?, NULL, ?, ?, 'Active')
+    VALUES (?, ?, ?, ?, ?, 'Active')
   `);
   const updateResident = database.prepare(`
     UPDATE residents
@@ -58,14 +58,29 @@ export function createResidentRepository({ databasePath } = {}) {
     SET status = 'Departed'
     WHERE resident_id = ? AND status = 'Active'
   `);
+  const updateRoomAssignment = database.prepare(`
+    UPDATE residents
+    SET room_id = ?
+    WHERE resident_id = ? AND status = 'Active'
+  `);
   const insertActivity = database.prepare(`
     INSERT INTO resident_activity (resident_id, action, recorded_at)
     VALUES (?, ?, ?)
   `);
 
-  const createResident = database.transaction(({ residentId, fullName, joinDate, securityDeposit, recordedAt }) => {
-    insertResident.run(residentId, fullName, joinDate, securityDeposit);
+  const createResident = database.transaction(({
+    residentId,
+    fullName,
+    roomId,
+    joinDate,
+    securityDeposit,
+    recordedAt,
+  }) => {
+    insertResident.run(residentId, fullName, roomId, joinDate, securityDeposit);
     insertActivity.run(residentId, 'Created', recordedAt);
+    if (roomId !== null) {
+      insertActivity.run(residentId, `Assigned to Room ${roomId}`, recordedAt);
+    }
     return getResident.get(residentId);
   });
   const saveResidentUpdate = database.transaction(({ residentId, fullName, joinDate, securityDeposit, recordedAt }) => {
@@ -86,6 +101,15 @@ export function createResidentRepository({ databasePath } = {}) {
     insertActivity.run(residentId, 'Marked Departed', recordedAt);
     return getResident.get(residentId);
   });
+  const saveRoomChange = database.transaction(({ residentId, roomId, action, recordedAt }) => {
+    const result = updateRoomAssignment.run(roomId, residentId);
+    if (result.changes === 0) {
+      return null;
+    }
+
+    insertActivity.run(residentId, action, recordedAt);
+    return getResident.get(residentId);
+  });
 
   return {
     close() {
@@ -94,6 +118,7 @@ export function createResidentRepository({ databasePath } = {}) {
     createResident,
     saveResidentUpdate,
     saveDeparture,
+    saveRoomChange,
     getResident(residentId) {
       return getResident.get(residentId);
     },
