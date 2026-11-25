@@ -37,6 +37,10 @@ input {
   box-shadow: 0 16px 40px rgb(23 33 43 / 8%);
 }
 
+.resident-auth-card {
+  width: min(100%, 980px);
+}
+
 .eyebrow {
   margin: 0 0 12px;
   color: #356a85;

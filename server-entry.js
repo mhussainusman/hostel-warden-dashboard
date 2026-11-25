@@ -3,11 +3,13 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { createAuthentication } from './authentication/index.js';
+import { createResidentManagement } from './resident-management/index.js';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 // NFR-05: Root composition wires Authentication routes and protects all other API routes.
 export function createApplication(authentication, {
+  residentManagement,
   viteMiddleware,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
@@ -29,6 +31,20 @@ export function createApplication(authentication, {
   app.use('/api', authentication.requireAuthenticated);
   // NFR-05: Sign-out is available only to an authenticated Warden.
   app.post('/api/auth/sign-out', authentication.signOut);
+
+  if (residentManagement) {
+    // FR-10, AC-10.1: Find a Resident by their unique Resident ID.
+    app.get('/api/residents/:residentId', residentManagement.findResident);
+    // FR-10, AC-10.1–10.2: Create a Resident with Active status.
+    app.post('/api/residents', residentManagement.createResident);
+    // FR-10, AC-10.1: Update Resident-owned profile fields.
+    app.patch('/api/residents/:residentId', residentManagement.updateResident);
+    // FR-10, AC-10.2: Mark a Resident Departed without deleting the record.
+    app.post('/api/residents/:residentId/depart', residentManagement.markDeparted);
+    // FR-10, AC-10.2: Refuse transfers until Room Management can confirm capacity.
+    app.post('/api/residents/:residentId/transfer', residentManagement.transferResident);
+  }
+
   // NFR-05: Unknown API routes remain behind Authentication.
   app.use('/api', (request, response) => {
     response.status(404).json({ error: 'API route not found.' });
@@ -87,7 +103,9 @@ async function startServer() {
 
   const developmentMode = process.argv.includes('--dev');
   let vite;
+  let residentManagement;
   try {
+    residentManagement = createResidentManagement();
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -100,6 +118,7 @@ async function startServer() {
     }
 
     const app = createApplication(authentication, {
+      residentManagement,
       viteMiddleware: vite?.middlewares,
       serveFrontend: !developmentMode,
     });
@@ -110,6 +129,7 @@ async function startServer() {
     const shutdown = () => {
       server.close(() => {
         vite?.close();
+        residentManagement.close();
         authentication.close();
       });
     };
@@ -117,6 +137,7 @@ async function startServer() {
     process.once('SIGTERM', shutdown);
   } catch (error) {
     await vite?.close();
+    residentManagement?.close();
     authentication.close();
     throw error;
   }

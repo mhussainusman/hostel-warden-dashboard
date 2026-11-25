@@ -15,8 +15,8 @@ async function requestJson(url, options = {}) {
   return result;
 }
 
-// NFR-05: Authentication screen; passwords are input-only and never rendered or returned.
-export default function AuthenticationApp() {
+// NFR-05, FR-10: Authentication gates composed Resident Management screens; passwords stay input-only.
+export default function AuthenticationApp({ children }) {
   const resetToken = new URLSearchParams(window.location.search).get('token');
   const [mode, setMode] = useState(resetToken ? 'reset-password' : 'loading');
   const [message, setMessage] = useState('');
@@ -58,11 +58,12 @@ export default function AuthenticationApp() {
   if (mode === 'signed-in') {
     return (
       <main className="auth-shell">
-        <section className="auth-card" aria-labelledby="signed-in-title">
+        <section className={`auth-card${children ? ' resident-auth-card' : ''}`} aria-labelledby="signed-in-title">
           <p className="eyebrow">Hostel Management System</p>
-          <h1 id="signed-in-title">You are signed in</h1>
-          <p className="muted">Authentication foundation is ready. Other product features are not part of this slice.</p>
+          <h1 id="signed-in-title">{children ? 'Resident Management' : 'You are signed in'}</h1>
+          {!children && <p className="muted">Authentication foundation is ready. Other product features are not part of this slice.</p>}
           {message && <p className="notice error" role="alert">{message}</p>}
+          {children}
           <button
             type="button"
             disabled={busy}

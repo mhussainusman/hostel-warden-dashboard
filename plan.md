@@ -1,8 +1,8 @@
 # Implementation Plan — Hostel Management System
 
-Status: S01 accepted after user review
+Status: S01 and bounded S02 scope accepted after user review; S02 transfer remains deferred
 Date: 25 November 2026
-Current version: plan-v08; plan-v01.md through plan-v07.md preserve earlier versions
+Current version: plan-v10; plan-v01.md through plan-v09.md preserve earlier versions
 Target: Working, integrated demo and submission package within the team's two-day maximum and before the course deadline of 27 November 2026.
 Owners: Hussain (branch Hussain); Zaid (branch Zaid); Hajra (branch Hajra); Yusha (branch Yusha).
 
@@ -14,7 +14,7 @@ Team-approved stack and libraries: React + Node.js + SQLite as one local applica
 
 ## 2. Scope and priorities
 
-The 13 proposed vertical slices cover core requirements and the three TA-requested capabilities. Confirm each slice’s exact scope and acceptance criteria against PRD §12 before coding. Every slice should provide an end-to-end user-visible capability across the required UI, application logic, business rules, data access, and component interfaces.
+The 13 proposed vertical slices cover core requirements and the three TA-requested capabilities. Confirm each slice’s exact scope and acceptance criteria against PRD §12 before coding. Every slice should provide an end-to-end user-visible capability across the required UI, application logic, business rules, data access, and component interfaces. For S02, the user approved a bounded pass that excludes room assignment and transfer until Room Management exposes a production Room ID/capacity check.
 
 Priority: P0 runnable secure foundation, resident/room records, payments/timeline, dashboard/search. P1 visitor, maintenance, CSV. P2 integration, final checks, documentation, demo readiness. P2 activities are mandatory cross-cutting work, not product slices.
 
@@ -46,6 +46,7 @@ These are team decisions/assumptions, not client-confirmed facts. Full register:
 | CSV encoding/compatibility | PRD OQ-21; NFR-06; FR-16 | Team-approved UTF-8 BOM, comma delimiter, Excel target, ISO-style export date, filename pattern, and 2-second/100-Resident target above. |
 | Incorrect Paid record | PRD OQ-22; FR-12 | Team-approved demo limitation: confirmation before Mark as Paid; no edit/undo workflow; document limitation and do not use synthetic demo as the live financial record. |
 | Save failures | PRD OQ-09; Architecture.md §3.7 | Use one transaction, clear error, retain form data for retry, show only saved data. |
+| Resident-owned schema and S02 sequencing | PRD FR-10, AC-10.1–10.2; Architecture.md §§6.1, 7.1; ADR-002 | User approved the minimal `residents` (`resident_id`, `full_name`, nullable `room_id`, `join_date`, `security_deposit`, `status`) and append-only `resident_activity` (`activity_id`, `resident_id`, `action`, `recorded_at`) schema. The Room Management public entry point is still empty, so S02's current approved scope excludes assignment and transfer; those remain blocked until the production check exists. |
 | Backup policy | PRD OQ-10 | Production policy remains open. Demo-only plan: manual SQLite-consistent backup before and after demo work, outside the repository. |
 | Other OQs | PRD §14 | Recheck when a slice touches one. Document assumptions; ask team if user-visible behavior would change. |
 
@@ -136,12 +137,12 @@ Windows setup risk: `better-sqlite3` is a native addon. Confirm an installable p
 
 ## 5. Prioritized vertical slices
 
-S01 implementation and verification are complete per the user's report and await a formal review decision. S02–S13 are Not started. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
+S01 and the bounded, non-room-dependent S02 implementation were accepted by the user. S02 assignment and transfer remain incomplete pending Room Management's production public interface. S03–S13 are Not started. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
 
 | ID | Capability / requirements | Owner | Dependencies | Acceptance criteria summary | Status |
 |---|---|---|---|---|---|
 | S01 P0 | Warden authentication and runnable app foundation — NFR-05, ADR-003 | Hussain | Approved tree/libraries; dedicated Google SMTP account, 2-Step Verification and local App Password configured | Locally runnable on Windows and localhost only; one seeded account; salted password hash only; protected requests checked first; email reset link one-use and expires after 30 minutes; lock after five consecutive failures until reset; sign-in attempts recorded; no secrets committed. | Accepted by user on 25 November 2026 |
-| S02 P0 | Resident records — FR-10, AC-10.1–10.2 | Hussain | S01 | Create, find by unique Resident ID, update, transfer and mark Departed as PRD allows; handle invalid input; preserve history; no hard delete. |
+| S02 P0 | Resident records — FR-10, AC-10.1–10.2 | Hussain | S01; Room Management public confirmation interface required for assignment/transfer | Create, find by unique Resident ID, update, and mark Departed; handle invalid input; preserve history; no hard delete. Room assignment/transfer is deferred until the production Room ID/capacity check exists. | Bounded scope accepted; assignment/transfer pending |
 | S03 P0 | Room assignment and capacity — FR-11, AC-11.1–11.3, BR-03 | Hussain | S02 | Manage approved room data/assignments; refuse fifth Active Resident with clear error and retained form values; calculate Room Status from Active Residents; keep it independent from Payment Status; Room Management records changes in its immutable activity record. |
 | S04 P0 | Room map/details — FR-04–05, AC-04.1–04.4, AC-05.1–05.4 | Hussain | S03 | Group rooms by floor; display calculated Occupied/Vacant status; vacant rooms grey; show required room/resident details, Join Date and Security Deposit; deposit remains separate from rent. |
 | S05 P0 | Monthly payment record initialization and Mark as Paid — FR-09, FR-12, AC-09.1–09.3, AC-12.1, AC-12.3–12.5 | Zaid | S02 | Initialize/load monthly Unpaid records per FR-12; require confirmation before marking Paid; mark existing month Paid for full rent only; record payment date; refuse duplicate mark; no amount field/Add Payment form or undo UI; Payment Management alone writes Payment Records and records each change in its immutable activity record. |
@@ -181,5 +182,5 @@ Two days is an aggressive target, not a claim that all slices will be complete. 
 
 ## 8. Plan history and current status
 
-plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the code tree and makes immutable activity-record checks explicit for each data-changing slice. plan-v03 records the member names and matching branch names. plan-v04 preserves the pre-approval plan. plan-v05 records the approved platform/access mode, folder tree, exact dependencies, Gmail SMTP choice, demo-data boundary, and S07/S09/S13 baselines from kickoff. plan-v06 preserves the plan immediately before S01 implementation. plan-v07 records S01 implementation and user-reported verification before formal review. The user reports approved-runtime testing, authentication/reset checks, and running the local app all succeeded, and explicitly accepted S01 on 25 November 2026. Exact external command output was not supplied; the agent's focused tests and production build also passed in its environment. OQ-16 client confirmation and other selected assumptions remain pending. S02–S13 remain Not started. Do not fill evidence with invented activity.
+plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the code tree and makes immutable activity-record checks explicit for each data-changing slice. plan-v03 records the member names and matching branch names. plan-v04 preserves the pre-approval plan. plan-v05 records the approved platform/access mode, folder tree, exact dependencies, Gmail SMTP choice, demo-data boundary, and S07/S09/S13 baselines from kickoff. plan-v06 preserves the plan immediately before S01 implementation. plan-v07 records S01 implementation and user-reported verification before formal review. plan-v08 preserves the plan after the user's S01 acceptance and before S02. plan-v09 records the user-approved Resident schema and narrowed S02 scope. plan-v10 records the user's acceptance of the bounded S02 scope; transfer remains deferred until Room Management's production interface exists. The user reports approved-runtime testing, authentication/reset checks, and running the local app all succeeded, and explicitly accepted S01 on 25 November 2026. Exact external command output was not supplied; the agent's focused tests and production build also passed in its environment. OQ-16 client confirmation and other selected assumptions remain pending. S02 assignment/transfer and S03–S13 remain incomplete. Do not fill evidence with invented activity.
 

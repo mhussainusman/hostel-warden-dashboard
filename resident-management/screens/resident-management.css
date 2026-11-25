@@ -1,0 +1,55 @@
+.resident-management {
+  padding-top: 20px;
+}
+
+.resident-heading {
+  margin-bottom: 16px;
+}
+
+.resident-heading h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.resident-scope-note {
+  padding: 12px 14px;
+  border-left: 4px solid #9a6b10;
+  background: #fff7e2;
+  color: #594314;
+  line-height: 1.45;
+}
+
+.resident-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.resident-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #dfe5eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.resident-panel h3 {
+  margin: 0 0 16px;
+}
+
+.resident-record {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #dfe5eb;
+}
+
+.resident-record > button {
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .resident-panels {
+    grid-template-columns: 1fr;
+  }
+}
