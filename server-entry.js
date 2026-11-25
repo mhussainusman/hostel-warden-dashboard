@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
@@ -14,7 +15,7 @@ export function createApplication(authentication, {
   residentManagement,
   roomManagement,
   paymentManagement,
-  viteMiddleware,
+  vite,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
 } = {}) {
@@ -76,8 +77,19 @@ export function createApplication(authentication, {
     response.status(404).json({ error: 'API route not found.' });
   });
 
-  if (viteMiddleware) {
-    app.use(viteMiddleware);
+  if (vite) {
+    app.use(vite.middlewares);
+    // NFR-05: Serve the public sign-in/reset application shell through Vite in development.
+    app.get('/', async (request, response, next) => {
+      try {
+        const indexHtml = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+        const transformedHtml = await vite.transformIndexHtml(request.originalUrl, indexHtml);
+        response.status(200).type('html').send(transformedHtml);
+      } catch (error) {
+        vite.ssrFixStacktrace(error);
+        next(error);
+      }
+    });
   } else if (serveFrontend) {
     app.use(express.static(distDirectory, { index: false }));
     // NFR-05: Serve only the public sign-in/reset application shell before authentication.
@@ -156,7 +168,7 @@ async function startServer() {
       residentManagement,
       roomManagement,
       paymentManagement,
-      viteMiddleware: vite?.middlewares,
+      vite,
       serveFrontend: !developmentMode,
     });
     const server = app.listen(port, '127.0.0.1', () => {
