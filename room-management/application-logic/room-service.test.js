@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
@@ -9,6 +9,7 @@ import { createApplication } from '../../server-entry.js';
 import { createResidentManagement } from '../../resident-management/index.js';
 import { createRoomManagement } from '../index.js';
 import { createRoomRepository } from '../data-access/room-repository.js';
+import { groupRoomsByFloor } from '../screens/room-map-view.js';
 import { createRoomService } from './room-service.js';
 
 const WARDEN_EMAIL = 'warden@example.test';
@@ -125,6 +126,115 @@ test('calculates Occupied and Vacant from Resident Management Active Residents o
   assert.equal(fixture.service.listRooms()[0].roomStatus, 'Vacant');
 });
 
+test('groups Rooms by floor for the Room Map', () => {
+  const groupedRooms = groupRoomsByFloor([
+    { roomId: 'G-1', floor: 'Ground' },
+    { roomId: 'F-1', floor: 'First' },
+    { roomId: 'G-2', floor: 'Ground' },
+  ]);
+
+  assert.deepEqual(Array.from(groupedRooms, ([floor, rooms]) => [floor, rooms.map(({ roomId }) => roomId)]), [
+    ['Ground', ['G-1', 'G-2']],
+    ['First', ['F-1']],
+  ]);
+});
+
+test('the Room Map renders Vacant Rooms with a grey background', () => {
+  const screenSource = readFileSync(new URL('../screens/RoomManagementApp.jsx', import.meta.url), 'utf8');
+  const screenStyles = readFileSync(new URL('../screens/room-management.css', import.meta.url), 'utf8');
+
+  assert.match(screenSource, /room-row--\$\{room\.roomStatus\.toLowerCase\(\)\}/);
+  assert.match(screenStyles, /\.room-row--vacant\s*\{[^}]*background:\s*#e5e7eb/s);
+});
+
+test('a Room with only Departed Residents remains Vacant', (t) => {
+  const residents = [{
+    residentId: 'RES-OLD',
+    roomId: 'A-1',
+    fullName: 'Synthetic Departed Resident',
+    status: 'Departed',
+    joinDate: '2024-01-10',
+    securityDeposit: 12000,
+  }];
+  const fixture = createServiceFixture(t, { residents });
+  fixture.service.createRoom(validRoom());
+
+  assert.equal(fixture.service.listRooms()[0].roomStatus, 'Vacant');
+  assert.equal(fixture.service.getRoomDetails('A-1').residents[0].status, 'Departed');
+});
+
+test('Room details include approved Room and Resident fields without Payment Status', (t) => {
+  const residents = [{
+    residentId: 'RES-001',
+    roomId: 'A-1',
+    fullName: 'Synthetic Active Resident',
+    status: 'Active',
+    joinDate: '2025-03-15',
+    securityDeposit: 15000,
+    paymentStatus: 'Unpaid',
+  }];
+  const fixture = createServiceFixture(t, { residents });
+  fixture.service.createRoom(validRoom());
+
+  assert.deepEqual(fixture.service.getRoomDetails('A-1'), {
+    roomId: 'A-1',
+    floor: 'Ground',
+    capacity: 4,
+    roomStatus: 'Occupied',
+    residents: [{
+      residentId: 'RES-001',
+      fullName: 'Synthetic Active Resident',
+      status: 'Active',
+      joinDate: '2025-03-15',
+      securityDeposit: 15000,
+    }],
+  });
+  assert.equal(fixture.service.getRoomDetails('missing'), null);
+});
+
+test('Room Status is independent of unrelated Payment Status and map/details reads are read-only', (t) => {
+  const residents = [{
+    residentId: 'RES-001',
+    roomId: 'A-1',
+    fullName: 'Synthetic Resident',
+    status: 'Active',
+    joinDate: '2025-03-15',
+    securityDeposit: 15000,
+    paymentStatus: 'Unpaid',
+  }];
+  const fixture = createServiceFixture(t, { residents });
+  fixture.service.createRoom(validRoom());
+  const initialActivity = fixture.repository.listActivity();
+
+  const firstMap = fixture.service.listRooms();
+  const firstDetails = fixture.service.getRoomDetails('A-1');
+  residents[0].paymentStatus = 'Paid';
+  const secondMap = fixture.service.listRooms();
+  const secondDetails = fixture.service.getRoomDetails('A-1');
+
+  assert.equal(firstMap[0].roomStatus, 'Occupied');
+  assert.equal(secondMap[0].roomStatus, 'Occupied');
+  assert.equal(Object.hasOwn(firstMap[0], 'paymentStatus'), false);
+  assert.equal(Object.hasOwn(firstDetails.residents[0], 'paymentStatus'), false);
+  assert.equal(Object.hasOwn(secondDetails.residents[0], 'paymentStatus'), false);
+  assert.deepEqual(fixture.repository.listActivity(), initialActivity);
+  assert.equal(residents[0].status, 'Active');
+});
+
+test('Room Management persistence and service never access Resident-owned tables or data-access files', () => {
+  const productionSources = [
+    new URL('../data-access/room-repository.js', import.meta.url),
+    new URL('./room-service.js', import.meta.url),
+    new URL('../index.js', import.meta.url),
+  ].map((file) => readFileSync(file, 'utf8'));
+
+  assert.doesNotMatch(
+    productionSources.join('\n'),
+    /resident-management[\\/]data-access|resident-repository|(?:FROM|JOIN|INTO|UPDATE|DELETE FROM)\s+residents?\b/i,
+  );
+  assert.match(productionSources[1], /residentManagement\.listResidentsByRoomId/);
+});
+
 test('rejects invalid Room data, duplicates, unknown updates, and invalid confirmation IDs', (t) => {
   const fixture = createServiceFixture(t);
 
@@ -224,6 +334,7 @@ test('protects Room routes with Authentication and returns Room capacity via the
   });
 
   assert.equal((await fetch(`${baseUrl}/api/rooms`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/rooms/A-1`)).status, 401);
 
   const signIn = await fetch(`${baseUrl}/api/auth/sign-in`, {
     method: 'POST',
@@ -248,6 +359,17 @@ test('protects Room routes with Authentication and returns Room capacity via the
     (await list.json()).map(({ roomId, roomStatus }) => [roomId, roomStatus]),
     [['A-1', 'Vacant']],
   );
+  const details = await fetch(`${baseUrl}/api/rooms/A-1`, { headers });
+  assert.equal(details.status, 200);
+  assert.deepEqual(await details.json(), {
+    roomId: 'A-1',
+    floor: 'Ground',
+    capacity: 4,
+    roomStatus: 'Vacant',
+    residents: [],
+  });
+  assert.equal((await fetch(`${baseUrl}/api/rooms/missing`, { headers })).status, 404);
+  assert.equal((await fetch(`${baseUrl}/api/rooms/%20`, { headers })).status, 400);
   assert.deepEqual(roomManagement.getRoomCapacity('A-1'), { roomId: 'A-1', capacity: 4 });
   const capacity = roomManagement.getRoomCapacity('A-1').capacity;
   assert.equal(3 < capacity, true);

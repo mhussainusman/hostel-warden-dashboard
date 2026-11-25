@@ -48,8 +48,10 @@ export function createApplication(authentication, {
   }
 
   if (roomManagement) {
-    // FR-11, AC-11.1–11.3: List Rooms with Room Status calculated by Room Management.
+    // FR-04, AC-04.1–04.4: List Rooms with calculated Room Status for the floor-grouped map.
     app.get('/api/rooms', roomManagement.listRooms);
+    // FR-05, AC-05.1–05.4: Read one Room and its Resident details through Resident Management.
+    app.get('/api/rooms/:roomId', roomManagement.getRoomDetails);
     // FR-11, AC-11.1: Create Room master data owned by Room Management.
     app.post('/api/rooms', roomManagement.createRoom);
     // FR-11, AC-11.1: Update Room-owned floor grouping data.

@@ -5,7 +5,7 @@ import {
   validateRoomUpdate,
 } from '../business-rules/room-rules.js';
 
-// FR-11, AC-11.1–11.3: Room Management use cases and calculated Room Status.
+// FR-04, FR-05, FR-11: Room Management map/details and calculated Room Status.
 export class RoomManagementError extends Error {
   constructor(message, status) {
     super(message);
@@ -23,6 +23,21 @@ function toRoom(row, activeResidents) {
     floor: row.floor,
     capacity: row.capacity,
     roomStatus: residentCount > 0 ? 'Occupied' : 'Vacant',
+  };
+}
+
+function toRoomDetails(row, residents) {
+  return {
+    ...toRoom(row, residents),
+    residents: residents
+      .filter((resident) => resident.roomId === row.room_id)
+      .map((resident) => ({
+        residentId: resident.residentId,
+        fullName: resident.fullName,
+        status: resident.status,
+        joinDate: resident.joinDate,
+        securityDeposit: resident.securityDeposit,
+      })),
   };
 }
 
@@ -63,6 +78,16 @@ export function createRoomService({ repository, residentManagement, now = Date.n
       return repository.listRooms().map((room) => (
         toRoom(room, residentManagement.listResidentsByRoomId(room.room_id))
       ));
+    },
+
+    getRoomDetails(roomIdInput) {
+      const roomId = validateRoomId(roomIdInput);
+      const room = repository.getRoom(roomId);
+      if (!room) {
+        return null;
+      }
+
+      return toRoomDetails(room, residentManagement.listResidentsByRoomId(roomId));
     },
 
     createRoom(data) {

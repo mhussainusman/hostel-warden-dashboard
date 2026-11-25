@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { groupRoomsByFloor } from './room-map-view.js';
 
 async function requestJson(url, options = {}) {
   const response = await fetch(url, {
@@ -15,22 +16,16 @@ async function requestJson(url, options = {}) {
   return result;
 }
 
-function byFloor(rooms) {
-  const floors = new Map();
-  for (const room of rooms) {
-    if (!floors.has(room.floor)) {
-      floors.set(room.floor, []);
-    }
-    floors.get(room.floor).push(room);
-  }
-  return floors;
-}
-
-// FR-11, AC-11.1–11.3: Warden screens for Room master data and calculated Room Status.
+// FR-04, FR-05, FR-11: Warden screens for the Room map, details, and master data.
 export default function RoomManagementApp() {
   const [rooms, setRooms] = useState([]);
   const [floorEdits, setFloorEdits] = useState(() => new Map());
   const [createForm, setCreateForm] = useState({ roomId: '', floor: '' });
+  const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [detailsRequest, setDetailsRequest] = useState(0);
+  const [selectedRoomDetails, setSelectedRoomDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,6 +47,37 @@ export default function RoomManagementApp() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!selectedRoomId) {
+      return undefined;
+    }
+
+    let active = true;
+    setDetailsLoading(true);
+    setDetailsError('');
+    requestJson(`/api/rooms/${encodeURIComponent(selectedRoomId)}`)
+      .then((room) => {
+        if (active) {
+          setSelectedRoomDetails(room);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setSelectedRoomDetails(null);
+          setDetailsError(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setDetailsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedRoomId, detailsRequest]);
 
   async function submit(action) {
     setBusy(true);
@@ -86,6 +112,9 @@ export default function RoomManagementApp() {
         method: 'PATCH',
         body: JSON.stringify({ floor: floorEdits[roomId] }),
       });
+      setSelectedRoomDetails((currentDetails) => (
+        currentDetails?.roomId === room.roomId ? { ...currentDetails, ...room } : currentDetails
+      ));
       setRooms((currentRooms) => currentRooms
         .map((currentRoom) => currentRoom.roomId === roomId ? room : currentRoom)
         .sort((left, right) => left.floor.localeCompare(right.floor) || left.roomId.localeCompare(right.roomId)));
@@ -98,14 +127,14 @@ export default function RoomManagementApp() {
     });
   }
 
-  const roomsByFloor = byFloor(rooms);
+  const roomsByFloor = groupRoomsByFloor(rooms);
 
   return (
     <section className="room-management" aria-labelledby="room-management-title">
       <header className="room-heading">
         <div>
           <p className="eyebrow">Room Management</p>
-          <h2 id="room-management-title">Room records</h2>
+          <h2 id="room-management-title">Room Map</h2>
         </div>
       </header>
 
@@ -145,12 +174,13 @@ export default function RoomManagementApp() {
                     <th scope="col">Floor</th>
                     <th scope="col">Capacity</th>
                     <th scope="col">Room Status</th>
+                    <th scope="col">Details</th>
                     <th scope="col">Update</th>
                   </tr>
                 </thead>
                 <tbody>
                   {floorRooms.map((room) => (
-                    <tr key={room.roomId}>
+                    <tr className={`room-row room-row--${room.roomStatus.toLowerCase()}`} key={room.roomId}>
                       <th scope="row">{room.roomId}</th>
                       <td>
                         <label className="visually-hidden" htmlFor={`floor-edit-${room.roomId}`}>
@@ -166,7 +196,23 @@ export default function RoomManagementApp() {
                         />
                       </td>
                       <td>{room.capacity} beds</td>
-                      <td>{room.roomStatus}</td>
+                      <td>
+                        <span className={`room-status room-status--${room.roomStatus.toLowerCase()}`}>
+                          {room.roomStatus}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          aria-pressed={selectedRoomId === room.roomId}
+                          onClick={() => {
+                            setSelectedRoomId(room.roomId);
+                            setDetailsRequest((currentRequest) => currentRequest + 1);
+                          }}
+                        >
+                          View details
+                        </button>
+                      </td>
                       <td>
                         <button
                           type="button"
@@ -185,6 +231,65 @@ export default function RoomManagementApp() {
         ))}
         {rooms.length === 0 && <p className="room-empty">No Rooms have been created yet.</p>}
       </div>
+
+      {selectedRoomId && (
+        <section className="room-panel room-details" aria-labelledby="room-details-title">
+          <h3 id="room-details-title">Room Details</h3>
+          {detailsLoading && <p role="status">Loading Room details…</p>}
+          {detailsError && <p className="notice error" role="alert">{detailsError}</p>}
+          {selectedRoomDetails && (
+            <>
+              <dl className="room-detail-fields">
+                <dt>Room ID</dt>
+                <dd>{selectedRoomDetails.roomId}</dd>
+                <dt>Floor</dt>
+                <dd>{selectedRoomDetails.floor}</dd>
+                <dt>Capacity</dt>
+                <dd>{selectedRoomDetails.capacity} beds</dd>
+                <dt>Room Status</dt>
+                <dd>
+                  <span className={`room-status room-status--${selectedRoomDetails.roomStatus.toLowerCase()}`}>
+                    {selectedRoomDetails.roomStatus}
+                  </span>
+                </dd>
+              </dl>
+              <h4>Residents</h4>
+              {selectedRoomDetails.residents.length === 0 ? (
+                <p className="room-empty">No Resident records are assigned to this Room.</p>
+              ) : (
+                <div className="room-table-wrap">
+                  <table className="room-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Resident ID</th>
+                        <th scope="col">Full Name</th>
+                        <th scope="col">Resident Status</th>
+                        <th scope="col">Join Date</th>
+                        <th scope="col">Security Deposit</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedRoomDetails.residents.map((resident) => (
+                        <tr className={`resident-row resident-row--${resident.status.toLowerCase()}`} key={resident.residentId}>
+                          <th scope="row">{resident.residentId}</th>
+                          <td>{resident.fullName}</td>
+                          <td>
+                            <span className={`resident-status resident-status--${resident.status.toLowerCase()}`}>
+                              {resident.status}
+                            </span>
+                          </td>
+                          <td>{resident.joinDate}</td>
+                          <td>PKR {resident.securityDeposit}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
     </section>
   );
 }

@@ -19,7 +19,7 @@ function createHandler(handler) {
   };
 }
 
-// FR-11, AC-11.1–11.3: Room Management public interface; routes are registered by the root composition.
+// FR-04, FR-05, FR-11: Room Management public interface; routes are registered by the root composition.
 export function createRoomManagement({ databasePath, residentManagement, now } = {}) {
   const repository = createRoomRepository({ databasePath });
   let service;
@@ -37,6 +37,15 @@ export function createRoomManagement({ databasePath, residentManagement, now } =
 
     listRooms: createHandler((request, response) => {
       response.json(service.listRooms());
+    }),
+
+    getRoomDetails: createHandler((request, response) => {
+      const room = service.getRoomDetails(request.params.roomId);
+      if (!room) {
+        response.status(404).json({ error: 'Room not found.' });
+        return;
+      }
+      response.json(room);
     }),
 
     createRoom: createHandler((request, response) => {
