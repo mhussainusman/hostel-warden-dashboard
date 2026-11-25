@@ -42,6 +42,10 @@ export function createMaintenanceTracking({ databasePath, roomManagement, now } 
       response.json(service.listRecords());
     }),
 
+    listRecordsByRoomId: createHandler((request, response) => {
+      response.json(service.listRecordsByRoomId(request.params.roomId));
+    }),
+
     getRecord: createHandler((request, response) => {
       const record = service.getRecord(request.params.maintenanceRecordId);
       if (!record) {

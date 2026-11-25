@@ -105,6 +105,15 @@ export function createMaintenanceRepository({ databasePath } = {}) {
         ORDER BY maintenance_record_id
       `).all();
     },
+    listRecordsByRoomId(roomId) {
+      return database.prepare(`
+        SELECT maintenance_record_id, room_id, reported_issue, reporting_date,
+               maintenance_status, resolution_date
+        FROM maintenance_records
+        WHERE room_id = ?
+        ORDER BY maintenance_record_id
+      `).all(roomId);
+    },
     listActivity() {
       return database.prepare(`
         SELECT activity_id, maintenance_record_id, action, recorded_at

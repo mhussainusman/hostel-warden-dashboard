@@ -25,10 +25,15 @@ function createEmptyForm() {
   };
 }
 
-// FR-15, AC-15.1–15.4, AC-15.7: Warden create and status-update screens.
+// FR-15, AC-15.1–15.7: Warden maintenance record and Room history screens.
 export default function MaintenanceTrackingApp() {
   const [createForm, setCreateForm] = useState(createEmptyForm);
   const [records, setRecords] = useState([]);
+  const [historyRoomId, setHistoryRoomId] = useState('');
+  const [selectedHistoryRoomId, setSelectedHistoryRoomId] = useState('');
+  const [historyRecords, setHistoryRecords] = useState([]);
+  const [historyError, setHistoryError] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -96,6 +101,25 @@ export default function MaintenanceTrackingApp() {
             : 'Maintenance Status updated.',
       );
     });
+  }
+
+  async function loadRoomHistory(event) {
+    event.preventDefault();
+    const roomId = historyRoomId.trim();
+    setSelectedHistoryRoomId(roomId);
+    setHistoryRecords([]);
+    setHistoryError('');
+    setHistoryLoading(true);
+    try {
+      const loaded = await requestJson(
+        `/api/maintenance-records/room/${encodeURIComponent(roomId)}`,
+      );
+      setHistoryRecords(loaded);
+    } catch (error) {
+      setHistoryError(error.message);
+    } finally {
+      setHistoryLoading(false);
+    }
   }
 
   return (
@@ -210,6 +234,57 @@ export default function MaintenanceTrackingApp() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </section>
+
+      <section className="maintenance-panel" aria-labelledby="maintenance-history-title">
+        <h3 id="maintenance-history-title">Maintenance History by Room</h3>
+        <form className="maintenance-history-form" onSubmit={loadRoomHistory}>
+          <label htmlFor="maintenance-history-room-id">Selected Room ID</label>
+          <input
+            id="maintenance-history-room-id"
+            value={historyRoomId}
+            onChange={(event) => setHistoryRoomId(event.target.value)}
+            required
+          />
+          <button type="submit" disabled={historyLoading}>
+            {historyLoading ? 'Loading…' : 'View Maintenance History'}
+          </button>
+        </form>
+
+        {historyError && <p className="notice error" role="alert">{historyError}</p>}
+        {selectedHistoryRoomId && !historyError && !historyLoading && (
+          <div aria-live="polite">
+            <h4>Room {selectedHistoryRoomId}</h4>
+            {historyRecords.length === 0 ? (
+              <p>No Maintenance Records for this Room.</p>
+            ) : (
+              <div className="maintenance-table-wrap">
+                <table className="maintenance-table">
+                  <thead>
+                    <tr>
+                      <th>Record</th>
+                      <th>Reported Issue</th>
+                      <th>Reporting Date</th>
+                      <th>Maintenance Status</th>
+                      <th>Resolution Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {historyRecords.map((record) => (
+                      <tr key={record.maintenanceRecordId}>
+                        <td>{record.maintenanceRecordId}</td>
+                        <td>{record.reportedIssue}</td>
+                        <td>{record.reportingDate}</td>
+                        <td>{record.maintenanceStatus}</td>
+                        <td>{record.resolutionDate || 'Not resolved'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
       </section>

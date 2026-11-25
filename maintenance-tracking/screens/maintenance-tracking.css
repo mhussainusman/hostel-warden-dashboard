@@ -31,6 +31,16 @@
   justify-self: start;
 }
 
+.maintenance-history-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.maintenance-history-form input {
+  max-width: 220px;
+}
+
 .maintenance-table-wrap {
   overflow-x: auto;
 }
@@ -62,5 +72,14 @@
 
   .maintenance-form button {
     grid-column: 1;
+  }
+
+  .maintenance-history-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .maintenance-history-form input {
+    max-width: none;
   }
 }

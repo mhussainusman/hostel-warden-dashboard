@@ -24,7 +24,7 @@ function createServiceFixture(t, { now = () => Date.UTC(2026, 10, 25) } = {}) {
   const roomManagement = {
     getRoomCapacity(roomId) {
       roomChecks.push(roomId);
-      return roomId === 'A-1' ? { roomId, capacity: 4 } : null;
+      return ['A-1', 'B-1', 'C-1'].includes(roomId) ? { roomId, capacity: 4 } : null;
     },
   };
   const service = createMaintenanceService({ repository, roomManagement, now });
@@ -130,6 +130,45 @@ test('reopening a Resolved record clears Resolution Date and retains activity', 
   );
 });
 
+test('lists only the selected Room history and leaves Maintenance data unchanged', (t) => {
+  const fixture = createServiceFixture(t);
+  fixture.service.createRecord(validRecord({
+    maintenanceStatus: 'Resolved',
+    resolutionDate: '2026-11-25',
+  }));
+  fixture.service.createRecord(validRecord({
+    roomId: 'B-1',
+    reportedIssue: 'Broken window',
+    reportingDate: '2026-11-21',
+  }));
+  const recordsBefore = fixture.repository.listRecords();
+  const activityBefore = fixture.repository.listActivity();
+
+  assert.deepEqual(fixture.service.listRecordsByRoomId('A-1'), [
+    {
+      maintenanceRecordId: 1,
+      roomId: 'A-1',
+      reportedIssue: 'Leaking tap',
+      reportingDate: '2026-11-20',
+      maintenanceStatus: 'Resolved',
+      resolutionDate: '2026-11-25',
+    },
+  ]);
+  assert.deepEqual(fixture.service.listRecordsByRoomId('B-1').map(({ roomId }) => roomId), ['B-1']);
+  assert.deepEqual(fixture.service.listRecordsByRoomId('C-1'), []);
+  assert.throws(
+    () => fixture.service.listRecordsByRoomId('missing'),
+    (error) => error.status === 404 && /Room not found/.test(error.message),
+  );
+  assert.throws(
+    () => fixture.service.listRecordsByRoomId(' '),
+    (error) => error.status === 400 && /Room ID is required/.test(error.message),
+  );
+
+  assert.deepEqual(fixture.repository.listRecords(), recordsBefore);
+  assert.deepEqual(fixture.repository.listActivity(), activityBefore);
+});
+
 test('rolls back record creation and status activity writes when activity is invalid', (t) => {
   const fixture = createServiceFixture(t, { now: () => null });
   assert.throws(
@@ -191,6 +230,22 @@ test('the Maintenance screen offers Resolution and In-Progress reopen actions on
   assert.doesNotMatch(screenSource, /Set Pending/);
 });
 
+test('the Room history screen renders Maintenance status and dates without history writes', () => {
+  const screenSource = readFileSync(
+    new URL('../screens/MaintenanceTrackingApp.jsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(screenSource, /\/api\/maintenance-records\/room\/\$\{encodeURIComponent\(roomId\)\}/);
+  assert.match(screenSource, /<td>\{record\.reportingDate\}<\/td>/);
+  assert.match(screenSource, /<td>\{record\.maintenanceStatus\}<\/td>/);
+  assert.match(screenSource, /<td>\{record\.resolutionDate \|\| 'Not resolved'\}<\/td>/);
+  const [, historyHandler] = screenSource.match(
+    /(async function loadRoomHistory\(event\) \{[\s\S]*?\n  \})/,
+  ) || [];
+  assert.ok(historyHandler);
+  assert.doesNotMatch(historyHandler, /method:\s*['"](?:POST|PATCH|DELETE)/);
+});
+
 test('Maintenance Tracking API is Authentication-first and supports create/status update', async (t) => {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'hostel-warden-maintenance-http-'));
   const databasePath = path.join(directory, 'maintenance-http.sqlite');
@@ -234,8 +289,8 @@ test('Maintenance Tracking API is Authentication-first and supports create/statu
     await new Promise((resolve) => setTimeout(resolve, 50));
     rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
-
   assert.equal((await fetch(`${baseUrl}/api/maintenance-records`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/maintenance-records/room/A-1`)).status, 401);
 
   const signIn = await fetch(`${baseUrl}/api/auth/sign-in`, {
     method: 'POST',
@@ -246,12 +301,27 @@ test('Maintenance Tracking API is Authentication-first and supports create/statu
   const cookie = signIn.headers.get('set-cookie').split(';', 1)[0];
   const headers = { 'Content-Type': 'application/json', Cookie: cookie };
 
-  const roomCreate = await fetch(`${baseUrl}/api/rooms`, {
+  for (const roomId of ['A-1', 'B-1', 'C-1']) {
+    const roomCreate = await fetch(`${baseUrl}/api/rooms`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ roomId, floor: 'Ground' }),
+    });
+    assert.equal(roomCreate.status, 201);
+  }
+
+  const residentCreate = await fetch(`${baseUrl}/api/residents`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ roomId: 'A-1', floor: 'Ground' }),
+    body: JSON.stringify({
+      residentId: 'R-100',
+      fullName: 'Synthetic Resident',
+      roomId: 'A-1',
+      joinDate: '2026-01-15',
+      securityDeposit: 25000,
+    }),
   });
-  assert.equal(roomCreate.status, 201);
+  assert.equal(residentCreate.status, 201);
 
   const unknown = await fetch(`${baseUrl}/api/maintenance-records`, {
     method: 'POST',
@@ -267,6 +337,82 @@ test('Maintenance Tracking API is Authentication-first and supports create/statu
   });
   assert.equal(create.status, 201);
   const record = await create.json();
+
+  const today = new Date().toISOString().slice(0, 10);
+  const vacantRoomRecordCreate = await fetch(`${baseUrl}/api/maintenance-records`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(validRecord({
+      roomId: 'B-1',
+      reportedIssue: 'Broken window',
+      maintenanceStatus: 'Resolved',
+      resolutionDate: today,
+      reportingDate: today,
+    })),
+  });
+  assert.equal(vacantRoomRecordCreate.status, 201);
+  const vacantRoomRecord = await vacantRoomRecordCreate.json();
+
+  const rooms = await fetch(`${baseUrl}/api/rooms`, { headers }).then((response) => response.json());
+  assert.equal(rooms.find(({ roomId }) => roomId === 'A-1').roomStatus, 'Occupied');
+  assert.equal(rooms.find(({ roomId }) => roomId === 'B-1').roomStatus, 'Vacant');
+
+  const allRecordsBefore = await fetch(`${baseUrl}/api/maintenance-records`, { headers })
+    .then((response) => response.json());
+  const activityBefore = maintenanceTracking.listActivity();
+  const occupiedRoomHistoryResponse = await fetch(
+    `${baseUrl}/api/maintenance-records/room/A-1`,
+    { headers },
+  );
+  assert.equal(occupiedRoomHistoryResponse.status, 200);
+  const occupiedRoomHistory = await occupiedRoomHistoryResponse.json();
+  assert.deepEqual(occupiedRoomHistory, [{
+    maintenanceRecordId: record.maintenanceRecordId,
+    roomId: 'A-1',
+    reportedIssue: 'Leaking tap',
+    reportingDate: '2026-11-20',
+    maintenanceStatus: 'Pending',
+    resolutionDate: null,
+  }]);
+
+  const vacantRoomHistoryResponse = await fetch(
+    `${baseUrl}/api/maintenance-records/room/B-1`,
+    { headers },
+  );
+  assert.equal(vacantRoomHistoryResponse.status, 200);
+  assert.deepEqual(await vacantRoomHistoryResponse.json(), [{
+    maintenanceRecordId: vacantRoomRecord.maintenanceRecordId,
+    roomId: 'B-1',
+    reportedIssue: 'Broken window',
+    reportingDate: vacantRoomRecord.reportingDate,
+    maintenanceStatus: 'Resolved',
+    resolutionDate: vacantRoomRecord.resolutionDate,
+  }]);
+
+  const emptyHistory = await fetch(`${baseUrl}/api/maintenance-records/room/C-1`, { headers });
+  assert.equal(emptyHistory.status, 200);
+  assert.deepEqual(await emptyHistory.json(), []);
+
+  const invalidRoom = await fetch(`${baseUrl}/api/maintenance-records/room/%20`, { headers });
+  assert.equal(invalidRoom.status, 400);
+  const missingRoom = await fetch(`${baseUrl}/api/maintenance-records/room/missing`, { headers });
+  assert.equal(missingRoom.status, 404);
+
+  assert.equal((await fetch(`${baseUrl}/api/maintenance-records/room/A-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(validRecord()),
+  })).status, 404);
+  assert.equal((await fetch(`${baseUrl}/api/maintenance-records/room/A-1`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ maintenanceStatus: 'Resolved' }),
+  })).status, 404);
+  assert.deepEqual(
+    await fetch(`${baseUrl}/api/maintenance-records`, { headers }).then((response) => response.json()),
+    allRecordsBefore,
+  );
+  assert.deepEqual(maintenanceTracking.listActivity(), activityBefore);
 
   const resolve = await fetch(
     `${baseUrl}/api/maintenance-records/${record.maintenanceRecordId}/status`,

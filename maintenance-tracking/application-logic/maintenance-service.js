@@ -139,5 +139,13 @@ export function createMaintenanceService({ repository, roomManagement, now = Dat
     listRecords() {
       return repository.listRecords().map(toRecord);
     },
+
+    listRecordsByRoomId(roomIdInput) {
+      const roomId = mapValidationError(() => normalizeMaintenanceRoomId(roomIdInput));
+      if (!roomManagement.getRoomCapacity(roomId)) {
+        throw new MaintenanceTrackingError('Room not found.', 404);
+      }
+      return repository.listRecordsByRoomId(roomId).map(toRecord);
+    },
   };
 }

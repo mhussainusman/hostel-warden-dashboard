@@ -64,6 +64,8 @@ export function createApplication(authentication, {
     // FR-15, AC-15.1–15.4: Create and list Room Maintenance Records.
     app.get('/api/maintenance-records', maintenanceTracking.listRecords);
     app.post('/api/maintenance-records', maintenanceTracking.createRecord);
+    // FR-15, AC-15.5–15.6, BR-07: Read a Room's history through Maintenance Tracking.
+    app.get('/api/maintenance-records/room/:roomId', maintenanceTracking.listRecordsByRoomId);
     // FR-15, AC-15.3, AC-15.7: Update status and reopen Resolved Records.
     app.get('/api/maintenance-records/:maintenanceRecordId', maintenanceTracking.getRecord);
     app.patch('/api/maintenance-records/:maintenanceRecordId/status', maintenanceTracking.updateStatus);

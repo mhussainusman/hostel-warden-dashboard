@@ -1,8 +1,8 @@
 # Implementation Plan — Hostel Management System
 
-Status: S01, S02, S03, and S04 accepted by the user
+Status: S01, S02, S03, S04, S11, and S12 accepted by the user
 Date: 25 November 2026
-Current version: plan-v16; plan-v01.md through plan-v15.md preserve earlier versions
+Current version: plan-v18; plan-v01.md through plan-v17.md preserve earlier versions
 Target: Working, integrated demo and submission package within the team's two-day maximum and before the course deadline of 27 November 2026.
 Owners: Hussain (branch Hussain); Zaid (branch Zaid); Hajra (branch Hajra); Yusha (branch Yusha).
 
@@ -138,7 +138,7 @@ Windows setup risk: `better-sqlite3` is a native addon. Confirm an installable p
 
 ## 5. Prioritized vertical slices
 
-S01, S02, S03, and S04 were accepted by the user. S02 was first accepted in bounded form and later completed with Room Management-dependent assignment/transfer after the public interface became available. S05–S13 are not started. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
+S01, S02, S03, S04, S11, and S12 were accepted by the user. S02 was first accepted in bounded form and later completed with Room Management-dependent assignment/transfer after the public interface became available. S05–S10 and S13 remain incomplete. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
 
 | ID | Capability / requirements | Owner | Dependencies | Acceptance criteria summary | Status |
 |---|---|---|---|---|---|
@@ -152,8 +152,8 @@ S01, S02, S03, and S04 were accepted by the user. S02 was first accepted in boun
 | S08 P0 | Resident ID search to payment history — FR-06–07, AC-06.1–06.3, AC-07.1–07.4 | Hajra | S06 | Exact Resident ID finds correct resident and timeline; unknown ID shows clear no-match; view read-only. |
 | S09 P1 | Visitor check-in/out — FR-14, AC-14.1–14.3, AC-14.7–14.8, BR-06 | Hajra | S02 | Record name, purpose, existing Active Resident ID, check-in/out; store timestamps in UTC and display in Windows local time; reject unknown/Departed resident, duplicate active visitor+resident, and earlier-than-check-in checkout; retain input on failure; Visitor Log records each change in its immutable activity record. |
 | S10 P1 | Current visitors and history search — FR-14, AC-14.3–14.6 | Hajra | S09 | Show no-checkout records as active; historical search by date or Resident ID; show required fields; no added edit/delete. |
-| S11 P1 | Maintenance record/status — FR-15, AC-15.1–15.4, AC-15.7–15.8, BR-07 | Yusha | S03 | Create room issue with reporting date; accept only permitted statuses; require valid resolution date for Resolved; reopening to In Progress clears date; retain each change in the immutable Maintenance Tracking activity record. |
-| S12 P1 | Room maintenance history — FR-15, AC-15.5–15.6 | Yusha | S11 | Show room history whether vacant or occupied; record belongs to Room; activity history not edited. |
+| S11 P1 | Maintenance record/status — FR-15, AC-15.1–15.4, AC-15.7–15.8, BR-07 | Yusha | S03 | Create room issue with reporting date; accept only permitted statuses; require valid resolution date for Resolved; reopening to In Progress clears date; retain each change in the immutable Maintenance Tracking activity record. | Accepted by user on 25 November 2026 |
+| S12 P1 | Room maintenance history — FR-15, AC-15.5–15.6 | Yusha | S11 | Show room history whether vacant or occupied; record belongs to Room; activity history not edited. | Accepted by user on 25 November 2026 |
 | S13 P1 | Selected-month CSV — FR-16, AC-16.1–16.8, BR-08–09, CON-05–06 | Yusha | S05, S06; approved CSV settings | Download selected-month report with required resident fields, applicable fees, totals, month/export date/count; UTF-8 with BOM, comma-delimited and consistently quoted for Excel; export date `YYYY-MM-DD`; filename `hostel-rent-collection-YYYY-MM.csv`; complete within 2 seconds for 100 Residents; totals reconcile; no Payment Record mutation. |
 
 ### Four Copilot project chats and branches
@@ -183,5 +183,5 @@ Two days is an aggressive target, not a claim that all slices will be complete. 
 
 ## 8. Plan history and current status
 
-plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the code tree and makes immutable activity-record checks explicit for each data-changing slice. plan-v03 records the member names and matching branch names. plan-v04 preserves the pre-approval plan. plan-v05 records the approved platform/access mode, folder tree, exact dependencies, Gmail SMTP choice, demo-data boundary, and S07/S09/S13 baselines from kickoff. plan-v06 preserves the plan immediately before S01 implementation. plan-v07 records S01 implementation and user-reported verification before formal review. plan-v08 preserves the plan after the user's S01 acceptance and before S02. plan-v09 records the user-approved Resident schema and narrowed S02 scope. plan-v10 records the user's acceptance of the bounded S02 scope. plan-v11 records the separately approved Room schema and S03 implementation/verification. plan-v12 records S03's user acceptance. plan-v13 records the user's request to implement the deferred S02 integration and was preserved before the subsequent update. plan-v14 records the user's acceptance of the completed S02 slice. plan-v15 records S04 implementation and verification and is preserved as the pre-acceptance plan. plan-v16 records the user's acceptance of S04. The current agent environment uses Node.js 26.13.1 and npm 11.20.0. OQ-16 client confirmation and other selected assumptions remain pending. S05–S13 remain incomplete. Do not fill evidence with invented activity.
+plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the code tree and makes immutable activity-record checks explicit for each data-changing slice. plan-v03 records the member names and matching branch names. plan-v04 preserves the pre-approval plan. plan-v05 records the approved platform/access mode, folder tree, exact dependencies, Gmail SMTP choice, demo-data boundary, and S07/S09/S13 baselines from kickoff. plan-v06 preserves the plan immediately before S01 implementation. plan-v07 records S01 implementation and user-reported verification before formal review. plan-v08 preserves the plan after the user's S01 acceptance and before S02. plan-v09 records the user-approved Resident schema and narrowed S02 scope. plan-v10 records the user's acceptance of the bounded S02 scope. plan-v11 records the separately approved Room schema and S03 implementation/verification. plan-v12 records S03's user acceptance. plan-v13 records the user's request to implement the deferred S02 integration and was preserved before the subsequent update. plan-v14 records the user's acceptance of the completed S02 slice. plan-v15 records S04 implementation and verification and is preserved as the pre-acceptance plan. plan-v16 records the user's acceptance of S04. plan-v17 records S11 acceptance and its verification and is preserved as the pre-S12 plan. plan-v18 records S12 implementation, verification, and user-directed completion. S12 focused tests (9/9), full suite (36/36), production build, and diff check passed using Node.js 24.21.0/npm 11.19.0. OQ-16 client confirmation and other selected assumptions remain pending. S05–S10 and S13 remain incomplete. Do not fill evidence with invented activity.
 
