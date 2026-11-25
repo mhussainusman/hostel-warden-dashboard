@@ -1,8 +1,8 @@
 # Implementation Plan — Hostel Management System
 
-Status: Planning approvals recorded; implementation not started
+Status: S01 accepted after user review
 Date: 25 November 2026
-Current version: plan-v06; plan-v01.md through plan-v05.md preserve earlier versions
+Current version: plan-v08; plan-v01.md through plan-v07.md preserve earlier versions
 Target: Working, integrated demo and submission package within the team's two-day maximum and before the course deadline of 27 November 2026.
 Owners: Hussain (branch Hussain); Zaid (branch Zaid); Hajra (branch Hajra); Yusha (branch Yusha).
 
@@ -136,11 +136,11 @@ Windows setup risk: `better-sqlite3` is a native addon. Confirm an installable p
 
 ## 5. Prioritized vertical slices
 
-All are Not started. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
+S01 implementation and verification are complete per the user's report and await a formal review decision. S02–S13 are Not started. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
 
 | ID | Capability / requirements | Owner | Dependencies | Acceptance criteria summary | Status |
 |---|---|---|---|---|---|
-| S01 P0 | Warden authentication and runnable app foundation — NFR-05, ADR-003 | Hussain | Approved tree/libraries; dedicated Google SMTP account, 2-Step Verification and local App Password configured | Locally runnable on Windows and localhost only; one seeded account; salted password hash only; protected requests checked first; email reset link one-use and expires after 30 minutes; lock after five consecutive failures until reset; sign-in attempts recorded; no secrets committed. |
+| S01 P0 | Warden authentication and runnable app foundation — NFR-05, ADR-003 | Hussain | Approved tree/libraries; dedicated Google SMTP account, 2-Step Verification and local App Password configured | Locally runnable on Windows and localhost only; one seeded account; salted password hash only; protected requests checked first; email reset link one-use and expires after 30 minutes; lock after five consecutive failures until reset; sign-in attempts recorded; no secrets committed. | Accepted by user on 25 November 2026 |
 | S02 P0 | Resident records — FR-10, AC-10.1–10.2 | Hussain | S01 | Create, find by unique Resident ID, update, transfer and mark Departed as PRD allows; handle invalid input; preserve history; no hard delete. |
 | S03 P0 | Room assignment and capacity — FR-11, AC-11.1–11.3, BR-03 | Hussain | S02 | Manage approved room data/assignments; refuse fifth Active Resident with clear error and retained form values; calculate Room Status from Active Residents; keep it independent from Payment Status; Room Management records changes in its immutable activity record. |
 | S04 P0 | Room map/details — FR-04–05, AC-04.1–04.4, AC-05.1–05.4 | Hussain | S03 | Group rooms by floor; display calculated Occupied/Vacant status; vacant rooms grey; show required room/resident details, Join Date and Security Deposit; deposit remains separate from rent. |
@@ -181,5 +181,5 @@ Two days is an aggressive target, not a claim that all slices will be complete. 
 
 ## 8. Plan history and current status
 
-plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the code tree and makes immutable activity-record checks explicit for each data-changing slice. plan-v03 records the member names and matching branch names. plan-v04 records the pre-approval plan. plan-v05 preserves the current plan immediately before this approval update. plan-v06 records the approved platform/access mode, folder tree, exact dependencies, Gmail SMTP choice, demo-data boundary, and S07/S09/S13 baselines from kickoff. Client confirmation remains pending for OQ-16 and the selected assumptions. No implementation or feature tests have been recorded; all slices remain Not started. Do not fill evidence with invented activity.
+plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 expands the code tree and makes immutable activity-record checks explicit for each data-changing slice. plan-v03 records the member names and matching branch names. plan-v04 preserves the pre-approval plan. plan-v05 records the approved platform/access mode, folder tree, exact dependencies, Gmail SMTP choice, demo-data boundary, and S07/S09/S13 baselines from kickoff. plan-v06 preserves the plan immediately before S01 implementation. plan-v07 records S01 implementation and user-reported verification before formal review. The user reports approved-runtime testing, authentication/reset checks, and running the local app all succeeded, and explicitly accepted S01 on 25 November 2026. Exact external command output was not supplied; the agent's focused tests and production build also passed in its environment. OQ-16 client confirmation and other selected assumptions remain pending. S02–S13 remain Not started. Do not fill evidence with invented activity.
 

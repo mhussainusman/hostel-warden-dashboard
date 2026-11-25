@@ -1,0 +1,30 @@
+{
+  "name": "hostel-warden-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.20.0",
+  "engines": {
+    "node": "26.13.1"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server-entry.js --dev",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server-entry.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "6.3.0",
+    "bcryptjs": "3.0.3",
+    "better-sqlite3": "13.2.0",
+    "express": "5.3.0",
+    "express-session": "1.19.0",
+    "nodemailer": "10.6.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.3.8"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true
+  }
+}

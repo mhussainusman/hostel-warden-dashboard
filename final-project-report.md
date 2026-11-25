@@ -1,4 +1,4 @@
-# Final Project Report — Hostel Management System (D4)
+# Final Project Report — Hostel Management System ()
 
 > Outline only. Complete after implementation and verification. Replace prompts with actual results. Never claim a feature, test, metric, contribution, or deployment that did not occur.
 
@@ -19,7 +19,7 @@
 [Actual modular monolith, components, data ownership, stack, storage, authentication, and integration. Compare with Architecture.md and ADRs.]
 
 ## 5. Engineering challenges and decisions
-[Actual challenges, revised/rejected approaches, D4 decisions/ADRs, and rationale.]
+[Actual challenges, revised/rejected approaches,  decisions/ADRs, and rationale.]
 
 ## 6. CCP analysis
 ### Problem statement

@@ -1,0 +1,130 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { createServer as createViteServer } from 'vite';
+import { createAuthentication } from './authentication/index.js';
+
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+
+// NFR-05: Root composition wires Authentication routes and protects all other API routes.
+export function createApplication(authentication, {
+  viteMiddleware,
+  distDirectory = path.join(projectRoot, 'dist'),
+  serveFrontend = true,
+} = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '16kb' }));
+  app.use(authentication.sessionMiddleware);
+
+  // NFR-05: Sign-in status is part of the public sign-in flow; it returns no protected data.
+  app.get('/api/auth/sign-in', authentication.getSignInStatus);
+  // NFR-05: Credential verification is one of the only pre-authentication routes.
+  app.post('/api/auth/sign-in', authentication.signIn);
+  // NFR-05: Reset request is one of the only pre-authentication routes.
+  app.post('/api/auth/reset-request', authentication.requestPasswordReset);
+  // NFR-05: Reset-link handling is one of the only pre-authentication routes.
+  app.post('/api/auth/reset-password', authentication.resetPassword);
+
+  app.use('/api', authentication.requireAuthenticated);
+  // NFR-05: Sign-out is available only to an authenticated Warden.
+  app.post('/api/auth/sign-out', authentication.signOut);
+  // NFR-05: Unknown API routes remain behind Authentication.
+  app.use('/api', (request, response) => {
+    response.status(404).json({ error: 'API route not found.' });
+  });
+
+  if (viteMiddleware) {
+    app.use(viteMiddleware);
+  } else if (serveFrontend) {
+    app.use(express.static(distDirectory, { index: false }));
+    // NFR-05: Serve only the public sign-in/reset application shell before authentication.
+    app.get(/.*/, (request, response, next) => {
+      response.sendFile(path.join(distDirectory, 'index.html'), (error) => {
+        if (error) {
+          next(error);
+        }
+      });
+    });
+  }
+
+  app.use((error, request, response, next) => {
+    console.error(`[server] ${error.message}`);
+    if (response.headersSent) {
+      next(error);
+      return;
+    }
+    response.status(500).json({ error: 'The request could not be completed. Check the server output for details.' });
+  });
+  return app;
+}
+
+async function startServer() {
+  const host = process.env.HOST || '127.0.0.1';
+  if (host !== '127.0.0.1') {
+    throw new Error('HOST must be 127.0.0.1. The demo must not be exposed on the LAN.');
+  }
+  const port = Number(process.env.PORT || 3000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('PORT must be a valid TCP port from 1 through 65535.');
+  }
+
+  const authentication = createAuthentication({
+    sessionSecret: process.env.SESSION_SECRET,
+    initialWarden: {
+      email: process.env.WARDEN_EMAIL,
+      password: process.env.WARDEN_INITIAL_PASSWORD,
+    },
+    smtp: {
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 0),
+      user: process.env.SMTP_USER,
+      password: process.env.SMTP_APP_PASSWORD,
+      from: process.env.SMTP_FROM,
+    },
+    applicationUrl: `http://127.0.0.1:${port}`,
+  });
+
+  const developmentMode = process.argv.includes('--dev');
+  let vite;
+  try {
+    if (developmentMode) {
+      vite = await createViteServer({
+        configFile: path.join(projectRoot, 'vite.config.js'),
+        server: {
+          middlewareMode: true,
+          host: '127.0.0.1',
+        },
+        appType: 'custom',
+      });
+    }
+
+    const app = createApplication(authentication, {
+      viteMiddleware: vite?.middlewares,
+      serveFrontend: !developmentMode,
+    });
+    const server = app.listen(port, '127.0.0.1', () => {
+      console.log(`Hostel Warden Dashboard listening at http://127.0.0.1:${port}`);
+    });
+
+    const shutdown = () => {
+      server.close(() => {
+        vite?.close();
+        authentication.close();
+      });
+    };
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+  } catch (error) {
+    await vite?.close();
+    authentication.close();
+    throw error;
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  startServer().catch((error) => {
+    console.error(`[startup] ${error.message}`);
+    process.exitCode = 1;
+  });
+}
