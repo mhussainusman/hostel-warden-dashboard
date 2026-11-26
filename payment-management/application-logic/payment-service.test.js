@@ -242,6 +242,95 @@ test('rolls back initialization and Mark as Paid when the activity write fails',
   assert.equal(markFixture.repository.listActivity().length, 1);
 });
 
+test('reconciles selected-month totals and late fees from all recorded Payment Records without writing', (t) => {
+  const secondActiveResident = {
+    residentId: 'R-200',
+    fullName: 'Synthetic Active Two',
+    status: 'Active',
+    joinDate: '2026-03-01',
+  };
+  const departedResident = {
+    residentId: 'R-OLD',
+    fullName: 'Synthetic Departed Resident',
+    status: 'Departed',
+    joinDate: '2025-01-01',
+  };
+  const fixture = createFixture(t, {
+    residents: [ACTIVE_RESIDENT, secondActiveResident, departedResident],
+    now: () => Date.UTC(2026, 2, 20, 12),
+  });
+  fixture.service.initializeMonth('2026-03', {
+    rentAmounts: [
+      { residentId: 'R-100', rentAmount: 45000 },
+      { residentId: 'R-200', rentAmount: 50000 },
+    ],
+  });
+  fixture.service.markPaid('R-100', '2026-03', { confirmed: true });
+  fixture.repository.initializeMonth({
+    records: [{
+      residentId: 'R-OLD',
+      billingMonth: '2026-03',
+      rentAmount: 20000,
+      dueDate: '2026-03-07',
+    }],
+    recordedAt: Date.UTC(2026, 2, 20, 12),
+  });
+  const recordsBefore = [
+    ...fixture.repository.listRecordsForResident('R-100'),
+    ...fixture.repository.listRecordsForResident('R-200'),
+    ...fixture.repository.listRecordsForResident('R-OLD'),
+  ];
+  const activityBefore = fixture.repository.listActivity();
+
+  const summary = fixture.service.getDashboardSummary('2026-03');
+
+  assert.deepEqual(summary, {
+    month: '2026-03',
+    collectedRent: 45000,
+    outstandingDues: 76000,
+    records: [
+      {
+        residentId: 'R-100',
+        billingMonth: '2026-03',
+        rentAmount: 45000,
+        dueDate: '2026-03-07',
+        paymentDate: '2026-03-20',
+        status: 'Paid',
+        lateFee: 0,
+      },
+      {
+        residentId: 'R-200',
+        billingMonth: '2026-03',
+        rentAmount: 50000,
+        dueDate: '2026-03-07',
+        paymentDate: null,
+        status: 'Unpaid',
+        lateFee: 3000,
+      },
+      {
+        residentId: 'R-OLD',
+        billingMonth: '2026-03',
+        rentAmount: 20000,
+        dueDate: '2026-03-07',
+        paymentDate: null,
+        status: 'Unpaid',
+        lateFee: 3000,
+      },
+    ],
+  });
+  assert.deepEqual([
+    ...fixture.repository.listRecordsForResident('R-100'),
+    ...fixture.repository.listRecordsForResident('R-200'),
+    ...fixture.repository.listRecordsForResident('R-OLD'),
+  ], recordsBefore);
+  assert.deepEqual(fixture.repository.listActivity(), activityBefore);
+  assert.throws(
+    () => fixture.service.getDashboardSummary('2026-13'),
+    (error) => error.status === 400,
+  );
+  assert.deepEqual(fixture.repository.listActivity(), activityBefore);
+});
+
 test('protects Payment Management routes and serves authenticated initialization and Mark as Paid', async (t) => {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'hostel-warden-payment-http-'));
   const databasePath = path.join(directory, 'payments.sqlite');

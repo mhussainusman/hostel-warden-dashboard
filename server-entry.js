@@ -7,6 +7,7 @@ import { createAuthentication } from './authentication/index.js';
 import { createPaymentManagement } from './payment-management/index.js';
 import { createResidentManagement } from './resident-management/index.js';
 import { createRoomManagement } from './room-management/index.js';
+import { createDashboardAndSearch } from './dashboard-and-search/index.js';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -15,6 +16,7 @@ export function createApplication(authentication, {
   residentManagement,
   roomManagement,
   paymentManagement,
+  dashboardAndSearch,
   vite,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
@@ -70,6 +72,11 @@ export function createApplication(authentication, {
     app.post('/api/payments/:month/initialize', paymentManagement.initializeMonth);
     // FR-09, FR-12: Mark full rent Paid only after the Warden confirms.
     app.post('/api/payments/:month/:residentId/mark-paid', paymentManagement.markPaid);
+  }
+
+  if (dashboardAndSearch) {
+    // FR-01–03: Authentication protects this read-only selected-month dashboard route.
+    app.get('/api/dashboard/:month', dashboardAndSearch.getDashboard);
   }
 
   // NFR-05: Unknown API routes remain behind Authentication.
@@ -144,6 +151,7 @@ async function startServer() {
   let residentManagement;
   let roomManagement;
   let paymentManagement;
+  let dashboardAndSearch;
   try {
     const roomManagementInterface = {
       getRoomCapacity(roomId) {
@@ -153,6 +161,11 @@ async function startServer() {
     residentManagement = createResidentManagement({ roomManagement: roomManagementInterface });
     roomManagement = createRoomManagement({ residentManagement });
     paymentManagement = createPaymentManagement({ residentManagement });
+    dashboardAndSearch = createDashboardAndSearch({
+      residentManagement,
+      roomManagement,
+      paymentManagement,
+    });
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -168,6 +181,7 @@ async function startServer() {
       residentManagement,
       roomManagement,
       paymentManagement,
+      dashboardAndSearch,
       vite,
       serveFrontend: !developmentMode,
     });

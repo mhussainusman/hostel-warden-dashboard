@@ -179,6 +179,39 @@ export function createPaymentService({ repository, residentManagement, now = Dat
       return getMonthData(repository, getActiveResidents(residentManagement), billingMonth);
     },
 
+    // FR-01–03: Payment Management supplies selected-month totals and statuses.
+    getDashboardSummary(monthInput) {
+      let billingMonth;
+      try {
+        billingMonth = validateBillingMonth(monthInput);
+      } catch (error) {
+        throw new PaymentManagementError(error.message, 400);
+      }
+
+      const currentDate = new Date(getTimestamp(now)).toISOString().slice(0, 10);
+      let collectedRent = 0;
+      let outstandingDues = 0;
+      const records = repository.listRecordsForMonth(billingMonth).map((row) => {
+        const paymentRecord = toPaymentRecord(row);
+        const lateFee = calculateLateFee({
+          status: paymentRecord.status,
+          dueDate: paymentRecord.dueDate,
+          currentDate,
+        });
+        if (paymentRecord.status === 'Paid') {
+          collectedRent += paymentRecord.rentAmount;
+        } else {
+          outstandingDues += paymentRecord.rentAmount + lateFee;
+        }
+        if (!Number.isSafeInteger(collectedRent) || !Number.isSafeInteger(outstandingDues)) {
+          throw new Error('Payment Management calculated a dashboard total outside the supported range.');
+        }
+        return { ...paymentRecord, lateFee };
+      });
+
+      return { month: billingMonth, collectedRent, outstandingDues, records };
+    },
+
     getResidentTimeline(residentIdInput) {
       const residentId = validateResidentId(residentIdInput);
       const resident = residentManagement.getResidentById(residentId);

@@ -232,6 +232,12 @@ export function createResidentService({ repository, roomManagement, now = Date.n
       return repository.listActiveResidents().map(toResident);
     },
 
+    // FR-01–03: Resident Management supplies its Active Resident count and list.
+    getDashboardSummary() {
+      const activeResidents = this.listActiveResidents();
+      return { activeResidentCount: activeResidents.length, activeResidents };
+    },
+
     listResidentsByRoomId(roomId) {
       return repository.listResidentsByRoomId(roomId).map(toResident);
     },

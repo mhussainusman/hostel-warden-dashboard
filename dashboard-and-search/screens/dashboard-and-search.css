@@ -11,6 +11,129 @@
   font-size: 1.5rem;
 }
 
+.dashboard-overview {
+  margin-bottom: 30px;
+  padding: 20px;
+  border: 1px solid #dfe5eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.dashboard-overview-heading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 20px;
+}
+
+.dashboard-overview-heading h3,
+.dashboard-overview-heading p {
+  margin: 0;
+}
+
+.dashboard-overview-heading p {
+  margin-top: 6px;
+  color: #596875;
+}
+
+.dashboard-overview-heading label {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dashboard-overview-heading input {
+  grid-column: 2;
+  grid-row: 2;
+  max-width: 200px;
+}
+
+.dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.dashboard-metric {
+  display: flex;
+  min-height: 112px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #dfe5eb;
+  border-radius: 8px;
+  color: #243746;
+  background: #f8fafb;
+  text-align: left;
+}
+
+button.dashboard-metric {
+  cursor: pointer;
+}
+
+button.dashboard-metric:hover,
+button.dashboard-metric[aria-pressed="true"] {
+  border-color: #3b6b85;
+  background: #eef5f8;
+}
+
+.dashboard-metric strong {
+  font-size: 1.35rem;
+}
+
+.dashboard-metric small {
+  color: #596875;
+}
+
+.dashboard-metric--payment {
+  border-top: 4px solid #397692;
+}
+
+.dashboard-metric--resident {
+  border-top: 4px solid #43845a;
+}
+
+.dashboard-metric--room {
+  border-top: 4px solid #687c8b;
+}
+
+.dashboard-resident-list {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #dfe5eb;
+}
+
+.dashboard-resident-list h4 {
+  margin: 0 0 10px;
+}
+
+.dashboard-resident-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-resident-list li {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid #dfe5eb;
+  border-radius: 6px;
+}
+
+.dashboard-resident-list li span {
+  color: #596875;
+}
+
+.timeline-search-section > h3 {
+  margin: 0 0 12px;
+}
+
 .timeline-search {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) auto;
@@ -107,6 +230,16 @@
 }
 
 @media (max-width: 520px) {
+  .dashboard-overview-heading {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-overview-heading label,
+  .dashboard-overview-heading input {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
   .timeline-search {
     grid-template-columns: 1fr;
   }

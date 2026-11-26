@@ -48,6 +48,12 @@ export function createPaymentRepository({ databasePath } = {}) {
     WHERE resident_id = ?
     ORDER BY billing_month ASC
   `);
+  const listRecordsForMonth = database.prepare(`
+    SELECT resident_id, billing_month, rent_amount, due_date, payment_date, status
+    FROM payment_records
+    WHERE billing_month = ?
+    ORDER BY resident_id ASC
+  `);
   const insertPaymentRecord = database.prepare(`
     INSERT INTO payment_records (resident_id, billing_month, rent_amount, due_date, payment_date, status)
     VALUES (?, ?, ?, ?, NULL, 'Unpaid')
@@ -107,6 +113,9 @@ export function createPaymentRepository({ databasePath } = {}) {
     },
     listRecordsForResident(residentId) {
       return listRecordsForResident.all(residentId);
+    },
+    listRecordsForMonth(billingMonth) {
+      return listRecordsForMonth.all(billingMonth);
     },
     initializeMonth,
     markPaid,

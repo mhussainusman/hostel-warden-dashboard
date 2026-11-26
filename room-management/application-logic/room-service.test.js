@@ -71,6 +71,21 @@ test('creates and updates Room master data with fixed capacity and append-only a
   assert.equal(fixture.repository.deleteActivity, undefined);
 });
 
+test('provides read-only Occupied and Vacant Room counts from calculated Room Status', (t) => {
+  const fixture = createServiceFixture(t, {
+    residents: [{ residentId: 'R-100', roomId: 'A-1', status: 'Active' }],
+  });
+  fixture.service.createRoom(validRoom());
+  fixture.service.createRoom(validRoom({ roomId: 'A-2', floor: 'First' }));
+  const activityBefore = fixture.repository.listActivity();
+
+  assert.deepEqual(fixture.service.getDashboardRoomSummary(), {
+    occupiedRoomCount: 1,
+    vacantRoomCount: 1,
+  });
+  assert.deepEqual(fixture.repository.listActivity(), activityBefore);
+});
+
 test('enforces only the approved four-bed capacity and exposes confirmation without Resident writes', (t) => {
   const fixture = createServiceFixture(t);
   assert.throws(

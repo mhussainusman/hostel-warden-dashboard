@@ -22,6 +22,7 @@
 
 .payment-heading input {
   grid-column: 2;
+  max-width: 220px;
 }
 
 .payment-guidance {
@@ -54,6 +55,7 @@
 
 .payment-table input {
   min-width: 120px;
+  max-width: 160px;
 }
 
 .payment-initialization > button {
