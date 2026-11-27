@@ -8,6 +8,7 @@ import { createPaymentManagement } from './payment-management/index.js';
 import { createResidentManagement } from './resident-management/index.js';
 import { createRoomManagement } from './room-management/index.js';
 import { createDashboardAndSearch } from './dashboard-and-search/index.js';
+import { createVisitorLog } from './visitor-log/index.js';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -16,6 +17,7 @@ export function createApplication(authentication, {
   residentManagement,
   roomManagement,
   paymentManagement,
+  visitorLog,
   dashboardAndSearch,
   vite,
   distDirectory = path.join(projectRoot, 'dist'),
@@ -72,6 +74,15 @@ export function createApplication(authentication, {
     app.post('/api/payments/:month/initialize', paymentManagement.initializeMonth);
     // FR-09, FR-12: Mark full rent Paid only after the Warden confirms.
     app.post('/api/payments/:month/:residentId/mark-paid', paymentManagement.markPaid);
+  }
+
+  if (visitorLog) {
+    // FR-14, AC-14.1–14.3: List active Visitor Records after Authentication.
+    app.get('/api/visitors/active', visitorLog.listActiveVisitors);
+    // FR-14, AC-14.1, AC-14.7–14.8: Check in a visitor through Visitor Log.
+    app.post('/api/visitors', visitorLog.checkIn);
+    // FR-14, AC-14.2, AC-14.8: Check out a visitor through Visitor Log.
+    app.post('/api/visitors/:visitorRecordId/checkout', visitorLog.checkOut);
   }
 
   if (dashboardAndSearch) {
@@ -154,6 +165,7 @@ async function startServer() {
   let roomManagement;
   let paymentManagement;
   let dashboardAndSearch;
+  let visitorLog;
   try {
     const roomManagementInterface = {
       getRoomCapacity(roomId) {
@@ -168,6 +180,7 @@ async function startServer() {
       roomManagement,
       paymentManagement,
     });
+    visitorLog = createVisitorLog({ residentManagement });
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -183,6 +196,7 @@ async function startServer() {
       residentManagement,
       roomManagement,
       paymentManagement,
+      visitorLog,
       dashboardAndSearch,
       vite,
       serveFrontend: !developmentMode,
@@ -196,6 +210,7 @@ async function startServer() {
         vite?.close();
         roomManagement.close();
         paymentManagement.close();
+        visitorLog.close();
         residentManagement.close();
         authentication.close();
       });
@@ -206,6 +221,7 @@ async function startServer() {
     await vite?.close();
     roomManagement?.close();
     paymentManagement?.close();
+    visitorLog?.close();
     residentManagement?.close();
     authentication.close();
     throw error;
