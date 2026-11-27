@@ -1,0 +1,75 @@
+.payment-management {
+  padding-top: 20px;
+}
+
+.payment-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+  align-items: end;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.payment-heading h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.payment-heading label {
+  grid-column: 2;
+  margin: 0;
+}
+
+.payment-heading input {
+  grid-column: 2;
+  max-width: 220px;
+}
+
+.payment-guidance {
+  color: #596875;
+  line-height: 1.5;
+}
+
+.payment-table-wrap {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+.payment-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.payment-table th,
+.payment-table td {
+  padding: 12px;
+  border-bottom: 1px solid #dfe5eb;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.payment-table th {
+  background: #eef3f6;
+}
+
+.payment-table input {
+  min-width: 120px;
+  max-width: 160px;
+}
+
+.payment-initialization > button {
+  margin-top: 16px;
+  padding: 0 16px;
+}
+
+@media (max-width: 620px) {
+  .payment-heading {
+    grid-template-columns: 1fr;
+  }
+
+  .payment-heading label,
+  .payment-heading input {
+    grid-column: 1;
+  }
+}

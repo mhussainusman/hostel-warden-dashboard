@@ -59,29 +59,34 @@ export default function AuthenticationApp({ children }) {
     return (
       <main className="auth-shell">
         <section className={`auth-card${children ? ' resident-auth-card' : ''}`} aria-labelledby="signed-in-title">
-          <p className="eyebrow">Hostel Management System</p>
-          <h1 id="signed-in-title">{children ? 'Resident Management' : 'You are signed in'}</h1>
+          <header className="app-shell-header">
+            <div>
+              <p className="eyebrow">Hostel Management System</p>
+              <h1 id="signed-in-title">{children ? 'Warden Dashboard' : 'You are signed in'}</h1>
+            </div>
+            <button
+              className="sign-out-button"
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setMessage('');
+                try {
+                  await requestJson('/api/auth/sign-out', { method: 'POST' });
+                  setMode('sign-in');
+                } catch (error) {
+                  setMessage(error.message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Sign out
+            </button>
+          </header>
           {!children && <p className="muted">Authentication foundation is ready. Other product features are not part of this slice.</p>}
           {message && <p className="notice error" role="alert">{message}</p>}
           {children}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setMessage('');
-              try {
-                await requestJson('/api/auth/sign-out', { method: 'POST' });
-                setMode('sign-in');
-              } catch (error) {
-                setMessage(error.message);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Sign out
-          </button>
         </section>
       </main>
     );
@@ -144,7 +149,7 @@ export default function AuthenticationApp({ children }) {
         <p className="eyebrow">Hostel Management System</p>
         <h1 id="sign-in-title">Warden sign in</h1>
         <p className="muted">Sign in to continue to the hostel dashboard.</p>
-        <form onSubmit={(event) => submit(
+        <form autoComplete="off" onSubmit={(event) => submit(
           event,
           '/api/auth/sign-in',
           {
@@ -154,9 +159,9 @@ export default function AuthenticationApp({ children }) {
           () => setMode('signed-in'),
         )}>
           <label htmlFor="email">Warden email</label>
-          <input id="email" name="email" type="email" autoComplete="username" required />
+          <input id="email" name="email" type="email" autoComplete="off" required />
           <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" required />
+          <input id="password" name="password" type="password" autoComplete="new-password" required />
           <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
         {message && <p className="notice error" role="alert">{message}</p>}

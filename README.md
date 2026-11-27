@@ -4,8 +4,11 @@ Existing D3 context remains authoritative and unchanged: PRD.md, Architecture.md
 
 ## Current state
 
-- S01 provides the runnable Authentication foundation; no other product slices are implemented.
-- The focused Authentication tests and React production build passed in the coding environment under Node.js 24.18.0 / npm 11.16.0. The user reports that approved-runtime tests, reset-email checks, and running the local app all succeeded.
+- S01–S04 are accepted. S05 (monthly Payment Record initialization and Mark as Paid) and S06 (resident Payment Timeline) are implemented and verified; user review/acceptance is pending. S07–S13 remain incomplete.
+- S05 initializes Unpaid records only after explicit Warden action for the selected billing month. The first initialization collects each Active Resident's rent; later months carry forward each Resident's latest recorded rent. The monthly due date is the 7th.
+- Mark as Paid requires confirmation, records full rent and the payment date, refuses duplicates, and has no amount entry or undo/correction flow. Payment Management alone changes Payment Records; each change and its activity record share a transaction.
+- S06 displays the selected Resident's timeline in Dashboard and Search. Payment Management supplies status, due dates, grace-period end, and late fees; the screen is read-only and contains no payment calculations. Active timelines run from Join Date through the current month; Departed timelines fall back to the last saved Payment Record month and visibly flag that unresolved cutoff because Resident Management exposes no departure timestamp.
+- Latest observed checks: focused S06 timeline tests 5/5 passed; focused S05/S06 tests 14/14 passed; full suite 41/41 passed; Vite production build succeeded. Node.js v26.13.1 / npm 11.20.0. Git diff check could not run because Git was unavailable in the coding environment.
 - S01 was accepted by the user on 25 November 2026 after they reported that approved-runtime tests, authentication/reset checks, and the local app run passed.
 - The approved stack is React + Node.js + one SQLite database in a localhost-only application.
 - Demo data must be synthetic only. Do not use the demo as a live financial record.
@@ -34,7 +37,7 @@ The first start creates the one Warden account using the local initial credentia
 - Record actual slice loops in workflow-evidence-log.md.
 - Record actual member work in group-contribution-log.md.
 - Complete final-project-report.md only after implementation results exist.
-- plan.md is the current plan (plan-v08); plan-v01.md is its unchanged initial snapshot; plan-v02.md through plan-v07.md preserve earlier versions. Preserve future meaningful versions as plan-v09.md, etc.
+- plan.md is the living plan (current version: plan-v18). plan-v01.md through plan-v17.md preserve prior meaningful versions; before the next meaningful plan change, preserve this version as plan-v18.md, then advance plan.md.
 - Use four member chats described in plan.md and record genuine references. Do not invent prompts, results, tests, or contributions.
 
 

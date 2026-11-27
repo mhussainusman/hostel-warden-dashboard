@@ -1,11 +1,15 @@
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { createAuthentication } from './authentication/index.js';
+import { createPaymentManagement } from './payment-management/index.js';
 import { createResidentManagement } from './resident-management/index.js';
 import { createRoomManagement } from './room-management/index.js';
 import { createMaintenanceTracking } from './maintenance-tracking/index.js';
+import { createDashboardAndSearch } from './dashboard-and-search/index.js';
+import { createVisitorLog } from './visitor-log/index.js';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -14,7 +18,10 @@ export function createApplication(authentication, {
   residentManagement,
   roomManagement,
   maintenanceTracking,
-  viteMiddleware,
+  paymentManagement,
+  visitorLog,
+  dashboardAndSearch,
+  vite,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
 } = {}) {
@@ -71,13 +78,53 @@ export function createApplication(authentication, {
     app.patch('/api/maintenance-records/:maintenanceRecordId/status', maintenanceTracking.updateStatus);
   }
 
+  if (paymentManagement) {
+    // FR-07, FR-08: Read one Resident's timeline from Payment Management's owning interface.
+    app.get('/api/payments/:residentId/timeline', paymentManagement.getResidentTimeline);
+    // FR-09, FR-12: Read the selected month's Payment Records through Payment Management.
+    app.get('/api/payments/:month', paymentManagement.getMonth);
+    // FR-12: Initialize Unpaid records only after explicit Warden action.
+    app.post('/api/payments/:month/initialize', paymentManagement.initializeMonth);
+    // FR-09, FR-12: Mark full rent Paid only after the Warden confirms.
+    app.post('/api/payments/:month/:residentId/mark-paid', paymentManagement.markPaid);
+  }
+
+  if (visitorLog) {
+    // FR-14, AC-14.1–14.3: List active Visitor Records after Authentication.
+    app.get('/api/visitors/active', visitorLog.listActiveVisitors);
+    // FR-14, AC-14.4–14.6: Search Visitor Log history by approved date or Resident ID criteria.
+    app.get('/api/visitors/history', visitorLog.searchVisitorHistory);
+    // FR-14, AC-14.1, AC-14.7–14.8: Check in a visitor through Visitor Log.
+    app.post('/api/visitors', visitorLog.checkIn);
+    // FR-14, AC-14.2, AC-14.8: Check out a visitor through Visitor Log.
+    app.post('/api/visitors/:visitorRecordId/checkout', visitorLog.checkOut);
+  }
+
+  if (dashboardAndSearch) {
+    // FR-01–03: Authentication protects this read-only selected-month dashboard route.
+    app.get('/api/dashboard/:month', dashboardAndSearch.getDashboard);
+    // FR-06–07, NFR-05: Authentication protects Resident ID search and its read-only timeline.
+    app.get('/api/search/residents/:residentId/timeline', dashboardAndSearch.getResidentTimeline);
+  }
+
   // NFR-05: Unknown API routes remain behind Authentication.
   app.use('/api', (request, response) => {
     response.status(404).json({ error: 'API route not found.' });
   });
 
-  if (viteMiddleware) {
-    app.use(viteMiddleware);
+  if (vite) {
+    app.use(vite.middlewares);
+    // NFR-05: Serve the public sign-in/reset application shell through Vite in development.
+    app.get('/', async (request, response, next) => {
+      try {
+        const indexHtml = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+        const transformedHtml = await vite.transformIndexHtml(request.originalUrl, indexHtml);
+        response.status(200).type('html').send(transformedHtml);
+      } catch (error) {
+        vite.ssrFixStacktrace(error);
+        next(error);
+      }
+    });
   } else if (serveFrontend) {
     app.use(express.static(distDirectory, { index: false }));
     // NFR-05: Serve only the public sign-in/reset application shell before authentication.
@@ -132,6 +179,9 @@ async function startServer() {
   let residentManagement;
   let roomManagement;
   let maintenanceTracking;
+  let paymentManagement;
+  let dashboardAndSearch;
+  let visitorLog;
   try {
     const roomManagementInterface = {
       getRoomCapacity(roomId) {
@@ -147,6 +197,13 @@ async function startServer() {
         },
       },
     });
+    paymentManagement = createPaymentManagement({ residentManagement });
+    dashboardAndSearch = createDashboardAndSearch({
+      residentManagement,
+      roomManagement,
+      paymentManagement,
+    });
+    visitorLog = createVisitorLog({ residentManagement });
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -162,7 +219,10 @@ async function startServer() {
       residentManagement,
       roomManagement,
       maintenanceTracking,
-      viteMiddleware: vite?.middlewares,
+      paymentManagement,
+      visitorLog,
+      dashboardAndSearch,
+      vite,
       serveFrontend: !developmentMode,
     });
     const server = app.listen(port, '127.0.0.1', () => {
@@ -174,6 +234,8 @@ async function startServer() {
         vite?.close();
         maintenanceTracking?.close();
         roomManagement.close();
+        paymentManagement.close();
+        visitorLog.close();
         residentManagement.close();
         authentication.close();
       });
@@ -184,6 +246,8 @@ async function startServer() {
     await vite?.close();
     maintenanceTracking?.close();
     roomManagement?.close();
+    paymentManagement?.close();
+    visitorLog?.close();
     residentManagement?.close();
     authentication.close();
     throw error;

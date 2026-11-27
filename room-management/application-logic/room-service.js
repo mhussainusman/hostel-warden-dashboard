@@ -80,6 +80,15 @@ export function createRoomService({ repository, residentManagement, now = Date.n
       ));
     },
 
+    // FR-01–03: Room Management supplies counts from its calculated Room Status values.
+    getDashboardRoomSummary() {
+      const rooms = this.listRooms();
+      return {
+        occupiedRoomCount: rooms.filter((room) => room.roomStatus === 'Occupied').length,
+        vacantRoomCount: rooms.filter((room) => room.roomStatus === 'Vacant').length,
+      };
+    },
+
     getRoomDetails(roomIdInput) {
       const roomId = validateRoomId(roomIdInput);
       const room = repository.getRoom(roomId);

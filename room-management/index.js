@@ -39,6 +39,10 @@ export function createRoomManagement({ databasePath, residentManagement, now } =
       response.json(service.listRooms());
     }),
 
+    getDashboardRoomSummary() {
+      return service.getDashboardRoomSummary();
+    },
+
     getRoomDetails: createHandler((request, response) => {
       const room = service.getRoomDetails(request.params.roomId);
       if (!room) {

@@ -68,6 +68,30 @@ test('creates and finds a unique Active Resident by Resident ID', (t) => {
   assert.deepEqual(fixture.repository.listActivity().map(({ action }) => action), ['Created']);
 });
 
+test('supplies a read-only Active Resident count and list for the dashboard', (t) => {
+  const fixture = createServiceFixture(t);
+  fixture.service.createResident(validResident());
+  fixture.service.createResident(validResident({
+    residentId: 'R-200',
+    fullName: 'Synthetic Departed Resident',
+  }));
+  fixture.service.markDeparted('R-200');
+  const activityBefore = fixture.repository.listActivity();
+
+  assert.deepEqual(fixture.service.getDashboardSummary(), {
+    activeResidentCount: 1,
+    activeResidents: [{
+      residentId: 'R-100',
+      fullName: 'Synthetic Resident',
+      roomId: null,
+      joinDate: '2026-01-15',
+      securityDeposit: 25000,
+      status: 'Active',
+    }],
+  });
+  assert.deepEqual(fixture.repository.listActivity(), activityBefore);
+});
+
 test('updates Resident-owned fields and appends immutable activity records', (t) => {
   const fixture = createServiceFixture(t, { now: () => 1_800_000_000_001 });
   fixture.service.createResident(validResident());

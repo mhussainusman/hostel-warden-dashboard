@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import bcrypt from 'bcryptjs';
+import { createServer as createViteServer } from 'vite';
 import { createAuthenticationService } from './authentication-service.js';
 import { createAuthenticationRepository } from '../data-access/authentication-repository.js';
 import { createAuthentication } from '../index.js';
@@ -187,4 +188,45 @@ test('unauthenticated API requests are blocked and SQLite sessions survive serve
     headers: { Cookie: cookie },
   });
   assert.equal(afterSignOut.status, 401);
+});
+
+test('development root serves Vite-transformed React HTML with HMR', async (t) => {
+  const passThrough = (request, response, next) => next();
+  const authentication = {
+    sessionMiddleware: passThrough,
+    getSignInStatus: passThrough,
+    signIn: passThrough,
+    requestPasswordReset: passThrough,
+    resetPassword: passThrough,
+    requireAuthenticated: passThrough,
+    signOut: passThrough,
+  };
+  let vite;
+  let server;
+  t.after(async () => {
+    if (server?.listening) {
+      server.closeAllConnections();
+      await new Promise((resolve, reject) => {
+        server.close((error) => error ? reject(error) : resolve());
+      });
+    }
+    await vite?.close();
+  });
+
+  vite = await createViteServer({
+    configFile: path.resolve('vite.config.js'),
+    server: { middlewareMode: true, host: '127.0.0.1' },
+    appType: 'custom',
+    optimizeDeps: { noDiscovery: true, include: [] },
+  });
+  server = createApplication(authentication, { vite }).listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(html, /\/@vite\/client/);
+  assert.match(html, /\/@react-refresh/);
+  assert.match(html, /\/client-entry\.jsx/);
 });
