@@ -1,8 +1,8 @@
 # Implementation Plan — Hostel Management System
 
-Status: S01–S04 and S07–S12 accepted; S05–S06 review pending; S13 implemented and verified, awaiting user review
+Status: S01–S04 and S07–S13 accepted; S05–S06 review pending
 Date: 27 November 2026
-Current version: plan-v24; Yusha plan-v17.md and plan-v18.md and origin snapshots plan-v17-main.md and plan-v18-main.md are preserved separately
+Current version: plan-v25; Yusha plan-v17.md and plan-v18.md and origin snapshots plan-v17-main.md and plan-v18-main.md are preserved separately
 Target: Working, integrated demo and submission package within the team's two-day maximum and before the course deadline of 27 November 2026.
 Owners: Hussain (branch Hussain); Zaid (branch Zaid); Hajra (branch Hajra); Yusha (branch Yusha).
 
@@ -142,7 +142,7 @@ Windows setup risk: `better-sqlite3` is a native addon. Confirm an installable p
 
 ## 5. Prioritized vertical slices
 
-S01–S04 and S07–S12 were accepted by the user. S02 was first accepted in bounded form and later completed with Room Management-dependent assignment/transfer after the public interface became available. S05–S06 implementation and verification are complete; user review/acceptance is pending. S07–S12 are accepted. S13 is implemented and verified; user review/acceptance is pending. The user approved its report population, Room Number source, CSV format, and performance target; see DEC-22–DEC-24. S05 initialization/due-date details and the S06 timeline range policy were confirmed by the user before implementation. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
+S01–S04 and S07–S13 were accepted by the user. S02 was first accepted in bounded form and later completed with Room Management-dependent assignment/transfer after the public interface became available. S05–S06 implementation and verification are complete; user review/acceptance is pending. S07–S13 are accepted. S13 was accepted after the user reviewed the November and December CSV downloads; the observed status mix and totals are recorded in workflow-evidence-log.md. The user approved its report population, Room Number source, CSV format, and performance target; see DEC-22–DEC-24. S05 initialization/due-date details and the S06 timeline range policy were confirmed by the user before implementation. These criteria summarize the PRD; confirm exact acceptance criteria references and add any needed details before each implementation.
 
 | ID | Capability / requirements | Owner | Dependencies | Acceptance criteria summary | Status |
 |---|---|---|---|---|---|
@@ -158,7 +158,7 @@ S01–S04 and S07–S12 were accepted by the user. S02 was first accepted in bou
 | S10 P1 | Current visitors and history search — FR-14, AC-14.3–14.6 | Hajra | S09 | Show no-checkout records as active; historical search by date or Resident ID; show required fields; no added edit/delete. | Implementation and verification complete; approved by the user on 26 November 2026 |
 | S11 P1 | Maintenance record/status — FR-15, AC-15.1–15.4, AC-15.7–15.8, BR-07 | Yusha | S03 | Create room issue with reporting date; accept only permitted statuses; require valid resolution date for Resolved; reopening to In Progress clears date; retain each change in the immutable Maintenance Tracking activity record. | Accepted by user on 25 November 2026 |
 | S12 P1 | Room maintenance history — FR-15, AC-15.5–15.6 | Yusha | S11 | Show room history whether vacant or occupied; record belongs to Room; activity history not edited. | Implemented, verified, and accepted by user on 27 November 2026 |
-| S13 P1 | Selected-month CSV — FR-16, AC-16.1–16.8, BR-08–09, CON-05–06 | Yusha | S05, S06; report-scope and CSV compatibility decisions approved by user | Include saved selected-month Payment Records for Active and Departed Residents; use current Room assignment; Room Management supplies Room Number via read-only public query; export approved Excel-compatible CSV and Payment Management-owned fees/totals; remain read-only. | Implemented and verified; user review pending |
+| S13 P1 | Selected-month CSV — FR-16, AC-16.1–16.8, BR-08–09, CON-05–06 | Yusha | S05, S06; report-scope and CSV compatibility decisions approved by user | Include saved selected-month Payment Records for Active and Departed Residents; use current Room assignment; Room Management supplies Room Number via read-only public query; export approved Excel-compatible CSV and Payment Management-owned fees/totals; remain read-only. | Implemented, verified, integrated, and accepted by user on 27 November 2026 |
 
 ### Four Copilot project chats and branches
 
@@ -187,5 +187,5 @@ Two days is an aggressive target, not a claim that all slices will be complete. 
 
 ## 8. Plan history and current status
 
-plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 through plan-v16 preserve the earlier foundation and accepted-slice history. The origin/main S05/S06 plan snapshots are preserved as plan-v17-main.md and plan-v18-main.md because Yusha's S11/S12 snapshots already use plan-v17.md and plan-v18.md; those Yusha files remain unchanged. plan-v19 through plan-v22 preserve origin/main's subsequent planning history, and plan-v23.md preserves the prior current plan. S05 and S06 remain pending user acceptance; S07–S12 are accepted. The user confirmed S12 acceptance on 27 November 2026. S13 is implemented and verified, with user acceptance pending. At the user's direction, S11–S13 were pushed to origin/main in integration commit 2b50c27. The user resolved report-row scope, Room Number source, CSV compatibility details, and the two-second 100-Resident target; these are recorded in DEC-22–DEC-24. OQ-16 client confirmation and other unrelated selected assumptions remain pending. Do not fill evidence with invented activity.
+plan-v01 is the unchanged initial plan in plan-v01.md. plan-v02 through plan-v16 preserve the earlier foundation and accepted-slice history. The origin/main S05/S06 plan snapshots are preserved as plan-v17-main.md and plan-v18-main.md because Yusha's S11/S12 snapshots already use plan-v17.md and plan-v18.md; those Yusha files remain unchanged. plan-v19 through plan-v22 preserve origin/main's subsequent planning history; plan-v23.md and plan-v24.md preserve the previous current plans. S05 and S06 remain pending user acceptance; S07–S13 are accepted. The user confirmed S12 and S13 acceptance on 27 November 2026. S11–S13 were pushed to origin/main in integration commit 2b50c27. S13 acceptance followed user review of November and December CSV exports. The user resolved report-row scope, Room Number source, CSV compatibility details, and the two-second 100-Resident target; these are recorded in DEC-22–DEC-24. OQ-16 client confirmation and other unrelated selected assumptions remain pending. Do not fill evidence with invented activity.
 

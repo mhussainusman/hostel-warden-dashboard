@@ -1,7 +1,7 @@
 # Decisions and Assumptions Register
 
 Purpose: Record team decisions separately; leave validated D3 context files unchanged. These are working team decisions/assumptions, not client-confirmed facts.
-Last updated: 27 November 2026. S12 accepted; S13 implementation verified and awaiting user review.
+Last updated: 27 November 2026. S12 and S13 accepted by the user.
 
 | ID | Decision / assumption | Status/source | Affected requirements / follow-up |
 |---|---|---|---|
@@ -41,3 +41,4 @@ The suggestion to skip password reset conflicts with PRD NFR-05, accepted ADR-00
 | DEC-22 | For S13, the existing Room ID is the CSV Room Number; Report Export obtains it through a direct, read-only Room Management public query. | User selected this source on 27 November 2026. | PRD FR-16; Architecture.md §7.1 Conversation 12. No Room schema change or internal-table access. |
 | DEC-23 | S13 includes only saved Payment Records for the selected month, including records for Departed Residents. Use the Resident's current Room assignment at export; Residents without a saved selected-month Payment Record are omitted. | User approved this report population on 27 November 2026. | PRD FR-16, OQ-21 and EC-28. Payment Management supplies saved records and totals. |
 | DEC-24 | S13 CSV uses UTF-8 BOM, comma delimiter, RFC 4180 quoting with every field quoted and embedded quotes escaped; filename `hostel-rent-collection-YYYY-MM.csv`; metadata rows for selected month, export date, and resident count; columns Resident ID, Room Number, Monthly Rent, Payment Status, Late Fee; then collected-rent and outstanding-dues totals. Target is Excel compatibility and under two seconds for 100 Residents. | User approved the concrete format and target on 27 November 2026. | PRD FR-16, AC-16.1–16.8, BR-08–09, CON-05–06, OQ-21, NFR-06. |
+| DEC-25 | S13 — Selected-month CSV — is implemented, verified, integrated, and accepted by the user after review of November and December exports. | User confirmed completion on 27 November 2026; exports showed November 2/2 Paid and December 1 Paid/1 Unpaid. | PRD FR-16, AC-16.1–16.8, BR-08–09, CON-05–06; DEC-22–DEC-24. |
