@@ -79,6 +79,8 @@ export function createApplication(authentication, {
   if (visitorLog) {
     // FR-14, AC-14.1–14.3: List active Visitor Records after Authentication.
     app.get('/api/visitors/active', visitorLog.listActiveVisitors);
+    // FR-14, AC-14.4–14.6: Search Visitor Log history by approved date or Resident ID criteria.
+    app.get('/api/visitors/history', visitorLog.searchVisitorHistory);
     // FR-14, AC-14.1, AC-14.7–14.8: Check in a visitor through Visitor Log.
     app.post('/api/visitors', visitorLog.checkIn);
     // FR-14, AC-14.2, AC-14.8: Check out a visitor through Visitor Log.

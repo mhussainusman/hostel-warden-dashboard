@@ -60,8 +60,45 @@
   text-align: left;
 }
 
+.visitor-history-panel {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #dfe5eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.visitor-history-panel h3 {
+  margin: 0 0 16px;
+}
+
+.visitor-history-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(180px, 240px) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.visitor-history-form label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.visitor-history-form input {
+  width: 100%;
+}
+
+.visitor-history-form button {
+  height: 38px;
+}
+
 @media (max-width: 820px) {
   .visitor-log-panels {
+    grid-template-columns: 1fr;
+  }
+
+  .visitor-history-form {
     grid-template-columns: 1fr;
   }
 }

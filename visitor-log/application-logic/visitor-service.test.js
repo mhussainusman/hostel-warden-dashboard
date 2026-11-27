@@ -142,6 +142,64 @@ test('listing active visitors is read-only and leaves Visitor Records and activi
   assert.deepEqual(fixture.repository.listActivity(), activityBefore);
 });
 
+test('searches history by date and Resident ID, separates active records, and returns no results cleanly', (t) => {
+  const fixture = createFixture(t, {
+    residentStatuses: {
+      [ACTIVE_RESIDENT_ID]: 'Active',
+      [DEPARTED_RESIDENT_ID]: 'Departed',
+      'R-101': 'Active',
+    },
+  });
+  const first = fixture.service.checkIn(validVisitor());
+  const second = fixture.service.checkIn(validVisitor({
+    visitorName: 'Synthetic Checked Out Visitor',
+    residentId: 'R-101',
+  }));
+  fixture.service.checkOut(first.visitorRecordId);
+
+  assert.deepEqual(
+    fixture.service.searchVisitorHistory({ residentId: 'R-100' }).map((record) => record.visitorRecordId),
+    [first.visitorRecordId],
+  );
+  assert.deepEqual(
+    fixture.service.searchVisitorHistory({ residentId: 'R-101' }).map((record) => record.visitorRecordId),
+    [second.visitorRecordId],
+  );
+  assert.deepEqual(
+    fixture.service.searchVisitorHistory({ date: '2026-11-26' }).map((record) => record.visitorRecordId),
+    [second.visitorRecordId, first.visitorRecordId],
+  );
+  assert.deepEqual(fixture.service.searchVisitorHistory({ residentId: 'R-NONE' }), []);
+  assert.deepEqual(fixture.service.searchVisitorHistory({ date: '2026-11-25' }), []);
+
+  const record = fixture.service.searchVisitorHistory({ residentId: 'R-100' })[0];
+  assert.equal(record.visitorName, 'Synthetic Visitor');
+  assert.equal(record.residentId, 'R-100');
+  assert.equal(record.purpose, 'Synthetic visit');
+  assert.ok(record.checkInTime);
+  assert.ok(record.checkOutTime);
+});
+
+test('rejects malformed, missing, and combined Visitor history filters', (t) => {
+  const fixture = createFixture(t);
+
+  for (const filters of [
+    null,
+    {},
+    { date: '2026-2-01' },
+    { date: '2026-02-30' },
+    { residentId: '  ' },
+    { date: '2026-11-26', residentId: 'R-100' },
+    { visitorName: 'Synthetic Visitor' },
+  ]) {
+    assert.throws(
+      () => fixture.service.searchVisitorHistory(filters),
+      (error) => error.status === 400,
+    );
+  }
+  assert.deepEqual(fixture.service.listActiveVisitors(), []);
+});
+
 test('refuses unknown and Departed Resident IDs without saving a Visitor Record or activity', (t) => {
   const fixture = createFixture(t);
 
@@ -389,6 +447,7 @@ test('protects Visitor Log routes with Authentication and uses only authenticate
   });
 
   assert.equal((await fetch(`${baseUrl}/api/visitors/active`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/visitors/history?residentId=R-100`)).status, 401);
   assert.equal((await fetch(`${baseUrl}/api/visitors`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -417,6 +476,15 @@ test('protects Visitor Log routes with Authentication and uses only authenticate
   assert.equal(active.status, 200);
   assert.deepEqual(await active.json(), [visitor]);
 
+  const historyByResident = await fetch(`${baseUrl}/api/visitors/history?residentId=${ACTIVE_RESIDENT_ID}`, { headers });
+  assert.equal(historyByResident.status, 200);
+  assert.deepEqual(await historyByResident.json(), [visitor]);
+  const historyByDate = await fetch(`${baseUrl}/api/visitors/history?date=2026-11-26`, { headers });
+  assert.equal(historyByDate.status, 200);
+  assert.deepEqual(await historyByDate.json(), [visitor]);
+  assert.equal((await fetch(`${baseUrl}/api/visitors/history`, { headers })).status, 400);
+  assert.equal((await fetch(`${baseUrl}/api/visitors/history?date=2026-2-01`, { headers })).status, 400);
+
   const checkOut = await fetch(`${baseUrl}/api/visitors/${visitor.visitorRecordId}/checkout`, {
     method: 'POST',
     headers,
@@ -428,6 +496,7 @@ test('protects Visitor Log routes with Authentication and uses only authenticate
   const screen = readFileSync(new URL('../screens/VisitorLogApp.jsx', import.meta.url), 'utf8');
   assert.match(screen, /fetch\(url/);
   assert.match(screen, /requestJson\('\/api\/visitors\/active'\)/);
+  assert.match(screen, /\/api\/visitors\/history/);
   assert.match(screen, /body: JSON\.stringify\(\{ visitorName, residentId, purpose \}\)/);
   assert.match(screen, /toLocaleString\(\)/);
   assert.doesNotMatch(screen, /visitor-service|visitor-repository|database-connection/);

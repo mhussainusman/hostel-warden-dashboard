@@ -1,5 +1,6 @@
 import {
   isCheckoutBeforeCheckIn,
+  normalizeVisitorHistoryDate,
   normalizeRequiredVisitorText,
   normalizeVisitorRecordId,
   parseStoredVisitorTimestamp,
@@ -83,6 +84,37 @@ export function createVisitorService({ repository, residentManagement, now = Dat
   return {
     listActiveVisitors() {
       return repository.listActiveVisitors().map(toVisitorRecord);
+    },
+
+    // FR-14, AC-14.4–14.6: Search existing Visitor Record history without Resident or Payment data access.
+    searchVisitorHistory(filters) {
+      ensureObject(filters, 'Visitor history filters');
+      const allowedFields = ['date', 'residentId'];
+      if (Object.keys(filters).some((field) => !allowedFields.includes(field))) {
+        throw new VisitorLogError('Only Date or Resident ID are accepted as history filters.', 400);
+      }
+      const hasDate = Object.prototype.hasOwnProperty.call(filters, 'date');
+      const hasResidentId = Object.prototype.hasOwnProperty.call(filters, 'residentId');
+      if (hasDate === hasResidentId) {
+        throw new VisitorLogError('Provide exactly one history filter: Date or Resident ID.', 400);
+      }
+      if (hasDate) {
+        let date;
+        try {
+          date = normalizeVisitorHistoryDate(filters.date);
+        } catch (error) {
+          throw new VisitorLogError(error.message, 400);
+        }
+        return repository.searchVisitorHistoryByDate(date).map(toVisitorRecord);
+      }
+
+      let residentId;
+      try {
+        residentId = normalizeRequiredVisitorText(filters.residentId, 'Resident ID');
+      } catch (error) {
+        throw new VisitorLogError(error.message, 400);
+      }
+      return repository.searchVisitorHistoryByResidentId(residentId).map(toVisitorRecord);
     },
 
     checkIn(data) {

@@ -19,7 +19,7 @@ function formatLocalTime(timestamp) {
   return new Date(timestamp).toLocaleString();
 }
 
-// FR-14, AC-14.1–14.3, AC-14.7–14.8, BR-06: Warden Visitor Log check-in and check-out screen.
+// FR-14, AC-14.1–14.6, AC-14.7–14.8, BR-06: Warden Visitor Log check-in, active, and history screen.
 export default function VisitorLogApp() {
   const [visitorName, setVisitorName] = useState('');
   const [residentId, setResidentId] = useState('');
@@ -29,6 +29,10 @@ export default function VisitorLogApp() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [historyDate, setHistoryDate] = useState('');
+  const [historyResidentId, setHistoryResidentId] = useState('');
+  const [historyVisitors, setHistoryVisitors] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   async function loadActiveVisitors() {
     setLoading(true);
@@ -45,6 +49,26 @@ export default function VisitorLogApp() {
   useEffect(() => {
     loadActiveVisitors();
   }, []);
+
+  async function searchHistory(event) {
+    event.preventDefault();
+    setHistoryLoading(true);
+    setMessage('');
+    setErrorMessage('');
+    try {
+      const parameters = new URLSearchParams();
+      if (historyDate) {
+        parameters.set('date', historyDate);
+      } else if (historyResidentId) {
+        parameters.set('residentId', historyResidentId);
+      }
+      setHistoryVisitors(await requestJson(`/api/visitors/history?${parameters.toString()}`));
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
 
   async function checkIn(event) {
     event.preventDefault();
@@ -169,6 +193,69 @@ export default function VisitorLogApp() {
           )}
         </section>
       </div>
+
+      <section className="visitor-history-panel" aria-labelledby="visitor-history-title">
+        <h3 id="visitor-history-title">Visitor Log history</h3>
+        <form className="visitor-history-form" onSubmit={searchHistory}>
+          <div>
+            <label htmlFor="history-date">Date</label>
+            <input
+              id="history-date"
+              type="date"
+              value={historyDate}
+              onChange={(event) => {
+                setHistoryDate(event.target.value);
+                if (event.target.value) setHistoryResidentId('');
+              }}
+              disabled={historyLoading}
+            />
+          </div>
+          <div>
+            <label htmlFor="history-resident-id">Resident ID</label>
+            <input
+              id="history-resident-id"
+              value={historyResidentId}
+              onChange={(event) => {
+                setHistoryResidentId(event.target.value);
+                if (event.target.value) setHistoryDate('');
+              }}
+              disabled={historyLoading}
+            />
+          </div>
+          <button type="submit" disabled={historyLoading || (!historyDate && !historyResidentId)}>
+            {historyLoading ? 'Searching…' : 'Search history'}
+          </button>
+        </form>
+
+        {historyLoading && <p role="status">Searching visitor history…</p>}
+        {!historyLoading && historyVisitors.length === 0 && <p>No Visitor Records match this search.</p>}
+        {historyVisitors.length > 0 && (
+          <div className="visitor-log-table-wrap">
+            <table className="visitor-log-table">
+              <thead>
+                <tr>
+                  <th scope="col">Visitor</th>
+                  <th scope="col">Resident ID</th>
+                  <th scope="col">Purpose</th>
+                  <th scope="col">Checked in</th>
+                  <th scope="col">Checked out</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyVisitors.map((visitor) => (
+                  <tr key={visitor.visitorRecordId}>
+                    <th scope="row">{visitor.visitorName}</th>
+                    <td>{visitor.residentId}</td>
+                    <td>{visitor.purpose}</td>
+                    <td>{formatLocalTime(visitor.checkInTime)}</td>
+                    <td>{visitor.checkOutTime ? formatLocalTime(visitor.checkOutTime) : 'Currently checked in'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </section>
   );
 }

@@ -6,6 +6,18 @@ export function normalizeRequiredVisitorText(value, label) {
   return value.trim();
 }
 
+// FR-14, AC-14.4: Visitor history date filters use an ISO calendar date.
+export function normalizeVisitorHistoryDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error('Date must use YYYY-MM-DD format.');
+  }
+  const timestamp = Date.parse(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) {
+    throw new Error('Date must be a valid calendar date.');
+  }
+  return value;
+}
+
 export function normalizeVisitorRecordId(value) {
   const recordId = typeof value === 'string' ? value.trim() : value;
   if (

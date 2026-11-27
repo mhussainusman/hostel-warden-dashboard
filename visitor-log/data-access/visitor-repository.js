@@ -39,6 +39,18 @@ export function createVisitorRepository({ databasePath } = {}) {
     WHERE check_out_time IS NULL
     ORDER BY check_in_time, visitor_record_id
   `);
+  const searchVisitorHistoryByDate = database.prepare(`
+    SELECT visitor_record_id, visitor_name, resident_id, purpose, check_in_time, check_out_time
+    FROM visitor_records
+    WHERE check_in_time >= ? AND check_in_time < ?
+    ORDER BY check_in_time DESC, visitor_record_id DESC
+  `);
+  const searchVisitorHistoryByResidentId = database.prepare(`
+    SELECT visitor_record_id, visitor_name, resident_id, purpose, check_in_time, check_out_time
+    FROM visitor_records
+    WHERE resident_id = ?
+    ORDER BY check_in_time DESC, visitor_record_id DESC
+  `);
   const insertVisitorRecord = database.prepare(`
     INSERT INTO visitor_records (visitor_name, resident_id, purpose, check_in_time, check_out_time)
     VALUES (?, ?, ?, ?, NULL)
@@ -88,6 +100,15 @@ export function createVisitorRepository({ databasePath } = {}) {
     },
     listActiveVisitors() {
       return listActiveVisitorRecords.all();
+    },
+    searchVisitorHistoryByDate(date) {
+      const start = `${date}T00:00:00.000Z`;
+      const nextDate = new Date(`${date}T00:00:00.000Z`);
+      nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+      return searchVisitorHistoryByDate.all(start, nextDate.toISOString());
+    },
+    searchVisitorHistoryByResidentId(residentId) {
+      return searchVisitorHistoryByResidentId.all(residentId);
     },
     saveCheckIn,
     saveCheckOut,

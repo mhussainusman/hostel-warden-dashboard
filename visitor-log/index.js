@@ -39,6 +39,18 @@ export function createVisitorLog({ databasePath, residentManagement, now } = {})
       response.json(service.listActiveVisitors());
     }),
 
+    // FR-14, AC-14.4–14.6: Authenticated read-only Visitor Log history search.
+    searchVisitorHistory: createHandler((request, response) => {
+      const filters = {};
+      if (typeof request.query.date === 'string') {
+        filters.date = request.query.date;
+      }
+      if (typeof request.query.residentId === 'string') {
+        filters.residentId = request.query.residentId;
+      }
+      response.json(service.searchVisitorHistory(filters));
+    }),
+
     checkIn: createHandler((request, response) => {
       response.status(201).json(service.checkIn(request.body));
     }),
