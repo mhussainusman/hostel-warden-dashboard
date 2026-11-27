@@ -5,6 +5,7 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { createAuthentication } from './authentication/index.js';
 import { createPaymentManagement } from './payment-management/index.js';
+import { createReportExport } from './report-export/index.js';
 import { createResidentManagement } from './resident-management/index.js';
 import { createRoomManagement } from './room-management/index.js';
 import { createMaintenanceTracking } from './maintenance-tracking/index.js';
@@ -19,6 +20,7 @@ export function createApplication(authentication, {
   roomManagement,
   maintenanceTracking,
   paymentManagement,
+  reportExport,
   visitorLog,
   dashboardAndSearch,
   vite,
@@ -87,6 +89,11 @@ export function createApplication(authentication, {
     app.post('/api/payments/:month/initialize', paymentManagement.initializeMonth);
     // FR-09, FR-12: Mark full rent Paid only after the Warden confirms.
     app.post('/api/payments/:month/:residentId/mark-paid', paymentManagement.markPaid);
+  }
+
+  if (reportExport) {
+    // FR-16, AC-16.1–16.8, BR-08–09, CON-05–06: Authentication protects this read-only CSV download.
+    app.get('/api/reports/rent-collection/:month', reportExport.getMonthlyReport);
   }
 
   if (visitorLog) {
@@ -180,6 +187,7 @@ async function startServer() {
   let roomManagement;
   let maintenanceTracking;
   let paymentManagement;
+  let reportExport;
   let dashboardAndSearch;
   let visitorLog;
   try {
@@ -198,6 +206,11 @@ async function startServer() {
       },
     });
     paymentManagement = createPaymentManagement({ residentManagement });
+    reportExport = createReportExport({
+      residentManagement,
+      roomManagement,
+      paymentManagement,
+    });
     dashboardAndSearch = createDashboardAndSearch({
       residentManagement,
       roomManagement,
@@ -220,6 +233,7 @@ async function startServer() {
       roomManagement,
       maintenanceTracking,
       paymentManagement,
+      reportExport,
       visitorLog,
       dashboardAndSearch,
       vite,

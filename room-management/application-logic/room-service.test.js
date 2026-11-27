@@ -54,6 +54,8 @@ test('creates and updates Room master data with fixed capacity and append-only a
   });
   assert.deepEqual(fixture.service.getRoomCapacity('A-1'), { roomId: 'A-1', capacity: 4 });
   assert.equal(fixture.service.getRoomCapacity('missing'), null);
+  assert.equal(fixture.service.getRoomNumber('A-1'), 'A-1');
+  assert.equal(fixture.service.getRoomNumber('missing'), null);
 
   const updated = fixture.service.updateRoom('A-1', { floor: 'First' });
   assert.deepEqual(updated, {
@@ -386,6 +388,8 @@ test('protects Room routes with Authentication and returns Room capacity via the
   assert.equal((await fetch(`${baseUrl}/api/rooms/missing`, { headers })).status, 404);
   assert.equal((await fetch(`${baseUrl}/api/rooms/%20`, { headers })).status, 400);
   assert.deepEqual(roomManagement.getRoomCapacity('A-1'), { roomId: 'A-1', capacity: 4 });
+  assert.equal(roomManagement.getRoomNumber('A-1'), 'A-1');
+  assert.equal(roomManagement.getRoomNumber('missing'), null);
   const capacity = roomManagement.getRoomCapacity('A-1').capacity;
   assert.equal(3 < capacity, true);
   assert.equal(4 < capacity, false);
