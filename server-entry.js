@@ -77,6 +77,8 @@ export function createApplication(authentication, {
   if (dashboardAndSearch) {
     // FR-01–03: Authentication protects this read-only selected-month dashboard route.
     app.get('/api/dashboard/:month', dashboardAndSearch.getDashboard);
+    // FR-06–07, NFR-05: Authentication protects Resident ID search and its read-only timeline.
+    app.get('/api/search/residents/:residentId/timeline', dashboardAndSearch.getResidentTimeline);
   }
 
   // NFR-05: Unknown API routes remain behind Authentication.

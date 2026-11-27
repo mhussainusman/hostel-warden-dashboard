@@ -47,6 +47,10 @@ export function createPaymentManagement({ databasePath, residentManagement, now 
       response.json(service.getResidentTimeline(request.params.residentId));
     }),
 
+    getResidentTimelineData(residentId) {
+      return service.getResidentTimeline(residentId);
+    },
+
     initializeMonth: createHandler((request, response) => {
       response.json(service.initializeMonth(request.params.month, request.body));
     }),

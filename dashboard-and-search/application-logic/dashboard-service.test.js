@@ -33,6 +33,9 @@ function createOwnerInterfaces({
   return {
     calls,
     residentManagement: {
+      getResidentById(residentId) {
+        return allResidents.find((resident) => resident.residentId === residentId) || null;
+      },
       listResidents() {
         calls.push(['listResidents']);
         return allResidents;
@@ -43,6 +46,9 @@ function createOwnerInterfaces({
       },
     },
     paymentManagement: {
+      getResidentTimelineData() {
+        return null;
+      },
       getDashboardSummary(month) {
         calls.push(['paymentSummary', month]);
         return paymentSummary;
@@ -198,7 +204,7 @@ test('rejects owner data that cannot be reconciled or has invalid summary values
 test('Dashboard and Search exposes only a GET handler and has no database or write access', () => {
   const owners = createOwnerInterfaces();
   const dashboardInterface = createDashboardAndSearch(owners);
-  assert.deepEqual(Object.keys(dashboardInterface), ['getDashboard']);
+  assert.deepEqual(Object.keys(dashboardInterface), ['getDashboard', 'getResidentTimeline']);
 
   const componentRoot = fileURLToPath(new URL('../', import.meta.url));
   const sourceFiles = [];

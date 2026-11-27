@@ -159,12 +159,13 @@ test('rejects invalid and missing Residents and invalid Join Dates', (t) => {
   );
 });
 
-test('Dashboard and Search renders Payment Management timeline values through a read-only request', () => {
+test('Dashboard and Search renders Payment Management timeline values through one read-only search request', () => {
   const screen = readFileSync(
     new URL('../../dashboard-and-search/screens/DashboardAndSearchApp.jsx', import.meta.url),
     'utf8',
   );
-  assert.match(screen, /\/api\/payments\/\$\{encodeURIComponent\(residentId\)\}\/timeline/);
+  assert.match(screen, /\/api\/search\/residents\/\$\{encodeURIComponent\(residentId\)\}\/timeline/);
+  assert.doesNotMatch(screen, /\/api\/(?:residents|payments)\//);
   assert.match(screen, /\{month\.status\}/);
   assert.match(screen, /\{month\.dueDate\}/);
   assert.match(screen, /\{month\.gracePeriodDays\}/);

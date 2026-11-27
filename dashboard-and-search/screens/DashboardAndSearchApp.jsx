@@ -84,12 +84,11 @@ export default function DashboardAndSearchApp() {
     setResident(null);
     setTimeline(null);
     try {
-      const residentResult = await requestJson(`/api/residents/${encodeURIComponent(residentId)}`);
-      const timelineResult = await requestJson(
-        `/api/payments/${encodeURIComponent(residentId)}/timeline`,
+      const result = await requestJson(
+        `/api/search/residents/${encodeURIComponent(residentId)}/timeline`,
       );
-      setResident(residentResult);
-      setTimeline(timelineResult);
+      setResident(result.resident);
+      setTimeline(result.timeline);
     } catch (error) {
       setErrorMessage(error.message);
     } finally {

@@ -23,6 +23,9 @@ test('Authentication protects the selected-month dashboard and invalid months re
   const calls = [];
   const dashboardAndSearch = createDashboardAndSearch({
     residentManagement: {
+      getResidentById() {
+        return null;
+      },
       listResidents() {
         calls.push('listResidents');
         return [];
@@ -33,6 +36,9 @@ test('Authentication protects the selected-month dashboard and invalid months re
       },
     },
     paymentManagement: {
+      getResidentTimelineData() {
+        return null;
+      },
       getDashboardSummary(month) {
         calls.push(`paymentSummary:${month}`);
         return { month, collectedRent: 0, outstandingDues: 0, records: [] };
