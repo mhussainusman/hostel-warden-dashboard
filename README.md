@@ -4,7 +4,7 @@ Existing D3 context remains authoritative and unchanged: PRD.md, Architecture.md
 
 ## Current state
 
-- S01–S04 and S07–S13 are accepted. S05 (monthly Payment Record initialization and Mark as Paid) and S06 (Resident Payment Timeline) are implemented and verified; user review/acceptance is pending.
+- S01–S13 are accepted. S05 (monthly Payment Record initialization and Mark as Paid) and S06 (Resident Payment Timeline) were accepted by the user on 27 November 2026.
 - The app provides Warden authentication, Resident and Room management, payment records and timelines, a dashboard and Resident search, Visitor Log, Maintenance Tracking and history, and a monthly rent collection CSV export.
 - Report Export uses only saved Payment Records for the selected month, includes Active and Departed Residents with records, gets Room Number through Room Management, and uses Payment Management for fees and totals. It is read-only.
 - Latest full checks: `npm.cmd test` passed 95/95; `npm.cmd run build` succeeded; `git diff --check` passed. These checks used Node.js v24.21.0 and npm 11.19.0. The approved target toolchain is Node.js 26.13.1 and npm 11.20.0, so rerun final checks on that toolchain before submission.
@@ -36,4 +36,4 @@ The first start creates the one Warden account using the local initial credentia
 - Record actual member work in group-contribution-log.md.
 - Complete final-project-report.md using verified results and actual member/course information; do not invent prompts, results, tests, or contributions.
 - plan.md is the living plan (current version: plan-v25). Numbered plan files preserve prior meaningful versions and branch-specific snapshots.
-- Current user review remains pending for S05 and S06.
+- plan.md is the living plan (current version: plan-v26); plan-v25.md preserves the pre-acceptance version.

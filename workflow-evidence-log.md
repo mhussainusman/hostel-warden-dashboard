@@ -37,6 +37,7 @@ Record actual slice-by-slice AI-native work as it happens. Do not invent prompts
 | 25 Nov 2026 | plan-v17 | Preserved plan-v16.md; recorded S11 implementation, verification, acceptance, and publication | Focused tests 7/7, full suite 34/34, production build, and diff check passed on Node.js 26.13.1/npm 11.20.0; user confirmed Maintenance create/resolve/reopen in the running app; commit 25fa367 pushed to origin/Yusha | User |
 | 25 Nov 2026 | plan-v18 | Preserved plan-v17.md; recorded S12 implementation, verification, and user-directed publication | Focused tests 9/9, full suite 36/36, production build, and diff check passed on Node.js 24.21.0/npm 11.19.0; user now explicitly confirms no visual review and no acceptance. Keep S12 on Yusha and exclude it from main. | User |
 | 27 Nov 2026 | plan-v24 | Preserved plan-v23.md; recorded S12 user acceptance, S13 approved scope decisions, implementation, and verification | S12 explicitly accepted by user; S13 suite 95/95, production build and diff check passed. User approved report population, Room Number source, exact CSV format, and performance target. S11–S13 pushed to origin/main in 2b50c27 at the user's direction; S13 review remains pending. | User |
+| 27 Nov 2026 | plan-v26 | Preserved pre-acceptance plan-v25.md; recorded user acceptance of S05 and S06 | User explicitly accepted both completed and verified slices. Existing OQ-22 demo limitation and flagged Departed timeline cutoff remain documented; no new behavior or schema decisions. | User |
 
 ## Final integration checks
 
