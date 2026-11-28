@@ -2,19 +2,11 @@
 
 Update during work. Link actual slices, AI interactions, decisions, fixes, checks, reviews and integrations. Do not invent or reconstruct contributions without evidence.
 
-| Member | Slices/activities | AI chat/task and prompts | Decisions/reviews | Fixes/revisions | Checks actually run | Commits/integration | Evidence references |
-|---|---|---|---|---|---|---|---|
-| Hussain | | | | | | | |
-| Zaid | | | | | | | |
-| Hajra | | | | | | | |
-| Yusha | | | | | | | |
+Compiled on 28 November 2026 from `workflow-evidence-log.md`, `decisions-assumptions.md` and the git history. Each member should check their own row.
 
-## Demo understanding
-
-| Member | Product/architecture topics reviewed | Decision/slice they can explain | Demo responsibility |
-|---|---|---|---|
-| Hussain | | | |
-| Zaid | | | |
-| Hajra | | | |
-| Yusha | | | |
-
+| Member | Slices/activities | AI chat/task and prompts | Decisions/reviews | Fixes/revisions | Checks actually run | Evidence references |
+|---|---|---|---|---|---|---|
+| Hussain | Project documents and planning; S01 authentication; S02 Resident records with Room assignment and transfer; S03 Room data; S04 Room Map and details; front-end visual redesign | Copilot sessions; no external task reference recorded. Exact prompts not recorded | Approved Authentication, Resident and Room schemas before implementation; accepted S01–S04 (DEC-12–DEC-18) | Deferred, then added, Room assignment and transfer after S03; added a missing Room details mapper in S04; Vite SPA fallback | `npm test` up to 27/27 (S04), production build, `git diff --check` | `workflow-evidence-log.md` S01–S04 |
+| Zaid | S05 monthly Payment Records and Mark as Paid; S06 Resident Payment Timeline | Copilot sessions; no external task reference recorded. Exact prompts not recorded | Confirmed initialization flow, due date on the 7th and the timeline range policy; S05 and S06 acceptance recorded (plan-v26) | Corrected validation order so non-Active Resident IDs are rejected first; restored dependencies with `npm ci --ignore-scripts` | `npm test` 36/36 (S05) and 41/41 (S06), production build, syntax checks | `workflow-evidence-log.md` S05–S06 |
+| Hajra | S07 dashboard and month selector; S08 Resident ID search; S09 visitor check-in and check-out; S10 visitor history; Room Map restored on Rooms screen; made changes in UI; bug fixes from testing | S07–S10: Copilot sessions, no external task reference recorded. Follow-up work: Claude Code session (prompts to test against AGENTS.md and the PRD and fix bugs) | Accepted S07–S10 on 26 November; asked that business rules, FRs and NFRs stay unchanged during fixes | Fixed S08 test fixtures and an S10 date check; fixed Save Floor, account lock under parallel attempts, charges before Join Date, automatic monthly records, Payment Status in Room Details, a component call chain and Resolved maintenance changes | `npm test` 77/77 (S07–S10); 103/103 after the bug fixes; production build; manual checks on a local test server | `workflow-evidence-log.md` S07–S10, Room Map follow-up and bug fix row |
+| Yusha | S11 maintenance records and status; S12 Room maintenance history; S13 monthly CSV export; integration into main | Copilot sessions; no external task reference recorded. Exact prompts not recorded | Approved Maintenance schema; decided CSV population, Room Number source, format and performance target (DEC-19, DEC-22–DEC-24); accepted S11–S13 | Merged latest main into the work branch; removed unused placeholder files | `npm test` 95/95 (S12–S13), production build, `git diff --check`; manual review of November and December CSV files | `workflow-evidence-log.md` S11–S13; `decisions-assumptions.md` DEC-19–DEC-25 |
