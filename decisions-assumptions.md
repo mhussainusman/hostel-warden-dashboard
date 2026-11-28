@@ -1,7 +1,7 @@
 # Decisions and Assumptions Register
 
 Purpose: Record team decisions separately; leave validated D3 context files unchanged. These are working team decisions/assumptions, not client-confirmed facts.
-Last updated: 25 November 2026. S01 accepted after user review.
+Last updated: 27 November 2026. S12 and S13 accepted by the user.
 
 | ID | Decision / assumption | Status/source | Affected requirements / follow-up |
 |---|---|---|---|
@@ -23,6 +23,9 @@ Last updated: 25 November 2026. S01 accepted after user review.
 | DEC-16 | S03 — Room master data and capacity confirmation — is approved and accepted by the user. | User decision on 25 November 2026. | PRD FR-11, AC-11.1–11.3, BR-03. No Resident assignment/transfer scope is included. |
 | DEC-17 | After S03 exposed the production Room ID/capacity interface, the user asked to implement S02's deferred Resident assignment/transfer integration. | User instruction on 25 November 2026: "so if what you were waiting for from s03 is now there then implement it". | PRD FR-10/11; Architecture.md §7.1, Conversation 7. Implementation checks capacity through Room Management's public interface and Active assignment counts through Resident Management-owned data. |
 | DEC-18 | S02 — Resident Records, including Room assignment/transfer through Room Management's public capacity interface — is completed and accepted. | User decision on 25 November 2026: "ok you can mark slice 2 as completed and approved now". | PRD FR-10, AC-10.1–10.2; FR-11, AC-11.3; Architecture.md §7.1, Conversation 7. |
+| DEC-19 | Maintenance Tracking schema: `maintenance_records` (`maintenance_record_id`, `room_id`, `reported_issue`, `reporting_date`, `maintenance_status` constrained to Pending/In Progress/Resolved, and nullable `resolution_date`) and append-only `maintenance_activity` (`activity_id`, `maintenance_record_id`, `action`, `recorded_at`). | User approved the exact minimal schema during S11 implementation on 25 November 2026. | PRD FR-15, AC-15.1–15.4 and AC-15.7–15.8, BR-07; Architecture.md §6.1 and §7.1. No Resident or Room Status fields are added. |
+| DEC-20 | S11 — Maintenance records/status — is implemented, verified, and accepted by the user. | User confirmed the running app's Maintenance create, resolve, and reopen flow on 25 November 2026; commit 25fa367 is on origin/Yusha. | PRD FR-15, AC-15.1–15.4 and AC-15.7–15.8, BR-07. |
+| DEC-21 | S12 — Room Maintenance History — is implemented, verified, and accepted by the user. | User confirmed acceptance on 27 November 2026; included in main integration commit 2b50c27. | PRD FR-15, AC-15.5–15.6, BR-07; Architecture.md §6.1 and §7.1. |
 
 ## Conflict disposition
 
@@ -35,3 +38,7 @@ The suggestion to skip password reset conflicts with PRD NFR-05, accepted ADR-00
 - AGENTS.md §7.9 requires approval of proposed libraries; the exact pins in plan.md are approved.
 - PRD OQ-09 / Architecture.md §3.7 specify atomic saves, clear failure feedback, retained form input for retry, and only successfully saved data.
 - Keep other unanswered PRD OQs visible in plan.md; do not silently close them. OQ-16 client confirmation and OQ-10 production backup policy remain open.
+| DEC-22 | For S13, the existing Room ID is the CSV Room Number; Report Export obtains it through a direct, read-only Room Management public query. | User selected this source on 27 November 2026. | PRD FR-16; Architecture.md §7.1 Conversation 12. No Room schema change or internal-table access. |
+| DEC-23 | S13 includes only saved Payment Records for the selected month, including records for Departed Residents. Use the Resident's current Room assignment at export; Residents without a saved selected-month Payment Record are omitted. | User approved this report population on 27 November 2026. | PRD FR-16, OQ-21 and EC-28. Payment Management supplies saved records and totals. |
+| DEC-24 | S13 CSV uses UTF-8 BOM, comma delimiter, RFC 4180 quoting with every field quoted and embedded quotes escaped; filename `hostel-rent-collection-YYYY-MM.csv`; metadata rows for selected month, export date, and resident count; columns Resident ID, Room Number, Monthly Rent, Payment Status, Late Fee; then collected-rent and outstanding-dues totals. Target is Excel compatibility and under two seconds for 100 Residents. | User approved the concrete format and target on 27 November 2026. | PRD FR-16, AC-16.1–16.8, BR-08–09, CON-05–06, OQ-21, NFR-06. |
+| DEC-25 | S13 — Selected-month CSV — is implemented, verified, integrated, and accepted by the user after review of November and December exports. | User confirmed completion on 27 November 2026; exports showed November 2/2 Paid and December 1 Paid/1 Unpaid. | PRD FR-16, AC-16.1–16.8, BR-08–09, CON-05–06; DEC-22–DEC-24. |

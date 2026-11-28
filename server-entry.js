@@ -1,10 +1,16 @@
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { createAuthentication } from './authentication/index.js';
+import { createPaymentManagement } from './payment-management/index.js';
+import { createReportExport } from './report-export/index.js';
 import { createResidentManagement } from './resident-management/index.js';
 import { createRoomManagement } from './room-management/index.js';
+import { createMaintenanceTracking } from './maintenance-tracking/index.js';
+import { createDashboardAndSearch } from './dashboard-and-search/index.js';
+import { createVisitorLog } from './visitor-log/index.js';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -12,7 +18,12 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 export function createApplication(authentication, {
   residentManagement,
   roomManagement,
-  viteMiddleware,
+  maintenanceTracking,
+  paymentManagement,
+  reportExport,
+  visitorLog,
+  dashboardAndSearch,
+  vite,
   distDirectory = path.join(projectRoot, 'dist'),
   serveFrontend = true,
 } = {}) {
@@ -58,13 +69,69 @@ export function createApplication(authentication, {
     app.patch('/api/rooms/:roomId', roomManagement.updateRoom);
   }
 
+  if (maintenanceTracking) {
+    // FR-15, AC-15.1–15.4: Create and list Room Maintenance Records.
+    app.get('/api/maintenance-records', maintenanceTracking.listRecords);
+    app.post('/api/maintenance-records', maintenanceTracking.createRecord);
+    // FR-15, AC-15.5–15.6, BR-07: Read a Room's history through Maintenance Tracking.
+    app.get('/api/maintenance-records/room/:roomId', maintenanceTracking.listRecordsByRoomId);
+    // FR-15, AC-15.3, AC-15.7: Update status and reopen Resolved Records.
+    app.get('/api/maintenance-records/:maintenanceRecordId', maintenanceTracking.getRecord);
+    app.patch('/api/maintenance-records/:maintenanceRecordId/status', maintenanceTracking.updateStatus);
+  }
+
+  if (paymentManagement) {
+    // FR-07, FR-08: Read one Resident's timeline from Payment Management's owning interface.
+    app.get('/api/payments/:residentId/timeline', paymentManagement.getResidentTimeline);
+    // FR-09, FR-12: Read the selected month's Payment Records through Payment Management.
+    app.get('/api/payments/:month', paymentManagement.getMonth);
+    // FR-12: Initialize Unpaid records only after explicit Warden action.
+    app.post('/api/payments/:month/initialize', paymentManagement.initializeMonth);
+    // FR-09, FR-12: Mark full rent Paid only after the Warden confirms.
+    app.post('/api/payments/:month/:residentId/mark-paid', paymentManagement.markPaid);
+  }
+
+  if (reportExport) {
+    // FR-16, AC-16.1–16.8, BR-08–09, CON-05–06: Authentication protects this read-only CSV download.
+    app.get('/api/reports/rent-collection/:month', reportExport.getMonthlyReport);
+  }
+
+  if (visitorLog) {
+    // FR-14, AC-14.1–14.3: List active Visitor Records after Authentication.
+    app.get('/api/visitors/active', visitorLog.listActiveVisitors);
+    // FR-14, AC-14.4–14.6: Search Visitor Log history by approved date or Resident ID criteria.
+    app.get('/api/visitors/history', visitorLog.searchVisitorHistory);
+    // FR-14, AC-14.1, AC-14.7–14.8: Check in a visitor through Visitor Log.
+    app.post('/api/visitors', visitorLog.checkIn);
+    // FR-14, AC-14.2, AC-14.8: Check out a visitor through Visitor Log.
+    app.post('/api/visitors/:visitorRecordId/checkout', visitorLog.checkOut);
+  }
+
+  if (dashboardAndSearch) {
+    // FR-01–03: Authentication protects this read-only selected-month dashboard route.
+    app.get('/api/dashboard/:month', dashboardAndSearch.getDashboard);
+    // FR-06–07, NFR-05: Authentication protects Resident ID search and its read-only timeline.
+    app.get('/api/search/residents/:residentId/timeline', dashboardAndSearch.getResidentTimeline);
+  }
+
   // NFR-05: Unknown API routes remain behind Authentication.
   app.use('/api', (request, response) => {
     response.status(404).json({ error: 'API route not found.' });
   });
 
-  if (viteMiddleware) {
-    app.use(viteMiddleware);
+  if (vite) {
+    app.use(vite.middlewares);
+    // NFR-05: Serve the public sign-in/reset application shell through Vite in development.
+    app.get('/', async (request, response, next) => {
+      try {
+        const indexHtml = await readFile(path.join(projectRoot, 'index.html'), 'utf8');
+        const transformedHtml = await vite.transformIndexHtml(request.originalUrl, indexHtml);
+        response.status(200).type('html').send(transformedHtml);
+      } catch (error) {
+        vite.ssrFixStacktrace(error);
+        next(error);
+      }
+    });
   } else if (serveFrontend) {
     app.use(express.static(distDirectory, { index: false }));
     // NFR-05: Serve only the public sign-in/reset application shell before authentication.
@@ -118,6 +185,11 @@ async function startServer() {
   let vite;
   let residentManagement;
   let roomManagement;
+  let maintenanceTracking;
+  let paymentManagement;
+  let reportExport;
+  let dashboardAndSearch;
+  let visitorLog;
   try {
     const roomManagementInterface = {
       getRoomCapacity(roomId) {
@@ -126,6 +198,25 @@ async function startServer() {
     };
     residentManagement = createResidentManagement({ roomManagement: roomManagementInterface });
     roomManagement = createRoomManagement({ residentManagement });
+    maintenanceTracking = createMaintenanceTracking({
+      roomManagement: {
+        getRoomCapacity(roomId) {
+          return roomManagement.getRoomCapacity(roomId);
+        },
+      },
+    });
+    paymentManagement = createPaymentManagement({ residentManagement });
+    reportExport = createReportExport({
+      residentManagement,
+      roomManagement,
+      paymentManagement,
+    });
+    dashboardAndSearch = createDashboardAndSearch({
+      residentManagement,
+      roomManagement,
+      paymentManagement,
+    });
+    visitorLog = createVisitorLog({ residentManagement });
     if (developmentMode) {
       vite = await createViteServer({
         configFile: path.join(projectRoot, 'vite.config.js'),
@@ -140,7 +231,12 @@ async function startServer() {
     const app = createApplication(authentication, {
       residentManagement,
       roomManagement,
-      viteMiddleware: vite?.middlewares,
+      maintenanceTracking,
+      paymentManagement,
+      reportExport,
+      visitorLog,
+      dashboardAndSearch,
+      vite,
       serveFrontend: !developmentMode,
     });
     const server = app.listen(port, '127.0.0.1', () => {
@@ -150,7 +246,10 @@ async function startServer() {
     const shutdown = () => {
       server.close(() => {
         vite?.close();
+        maintenanceTracking?.close();
         roomManagement.close();
+        paymentManagement.close();
+        visitorLog.close();
         residentManagement.close();
         authentication.close();
       });
@@ -159,7 +258,10 @@ async function startServer() {
     process.once('SIGTERM', shutdown);
   } catch (error) {
     await vite?.close();
+    maintenanceTracking?.close();
     roomManagement?.close();
+    paymentManagement?.close();
+    visitorLog?.close();
     residentManagement?.close();
     authentication.close();
     throw error;

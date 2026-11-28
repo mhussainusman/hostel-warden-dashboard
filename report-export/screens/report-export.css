@@ -1,0 +1,59 @@
+.report-export {
+  padding: 1.5rem;
+  border: 1px solid #dfe5ec;
+  border-radius: 0.9rem;
+  background: #fff;
+}
+
+.report-export-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.report-export-heading h2 {
+  margin: 0;
+  color: #172b4d;
+}
+
+.report-export-description {
+  margin: 0.75rem 0 1.25rem;
+  color: #526174;
+}
+
+.report-export-form {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.report-export-form label {
+  display: grid;
+  gap: 0.4rem;
+  color: #34445a;
+  font-weight: 600;
+}
+
+.report-export-form input,
+.report-export-form button {
+  min-height: 2.6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #c9d3df;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.report-export-form button {
+  border-color: #145da0;
+  background: #145da0;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.report-export-form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

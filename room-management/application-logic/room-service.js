@@ -80,6 +80,15 @@ export function createRoomService({ repository, residentManagement, now = Date.n
       ));
     },
 
+    // FR-01–03: Room Management supplies counts from its calculated Room Status values.
+    getDashboardRoomSummary() {
+      const rooms = this.listRooms();
+      return {
+        occupiedRoomCount: rooms.filter((room) => room.roomStatus === 'Occupied').length,
+        vacantRoomCount: rooms.filter((room) => room.roomStatus === 'Vacant').length,
+      };
+    },
+
     getRoomDetails(roomIdInput) {
       const roomId = validateRoomId(roomIdInput);
       const room = repository.getRoom(roomId);
@@ -137,6 +146,13 @@ export function createRoomService({ repository, residentManagement, now = Date.n
       const roomId = validateRoomId(roomIdInput);
       const room = repository.getRoom(roomId);
       return room ? { roomId: room.room_id, capacity: room.capacity } : null;
+    },
+
+    // FR-16, Conversation 12: Room Management supplies its Room ID as the report's Room Number.
+    getRoomNumber(roomIdInput) {
+      const roomId = validateRoomId(roomIdInput);
+      const room = repository.getRoom(roomId);
+      return room ? room.room_id : null;
     },
   };
 }

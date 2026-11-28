@@ -60,6 +60,7 @@
 
 .room-table input {
   width: 100px;
+  max-width: 130px;
 }
 
 .room-row--occupied {

@@ -72,6 +72,10 @@ export function createResidentManagement({ databasePath, roomManagement, now } =
       return service.listActiveResidents();
     },
 
+    getDashboardSummary() {
+      return service.getDashboardSummary();
+    },
+
     listResidentsByRoomId(roomId) {
       return service.listResidentsByRoomId(roomId);
     },

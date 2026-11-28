@@ -30,6 +30,16 @@
   margin: 0 0 16px;
 }
 
+.resident-panel form,
+.resident-record form {
+  max-width: 620px;
+}
+
+.resident-panel input,
+.resident-record input {
+  max-width: 520px;
+}
+
 .resident-record {
   margin-top: 24px;
   padding-top: 20px;

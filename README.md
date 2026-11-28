@@ -4,10 +4,11 @@ Existing D3 context remains authoritative and unchanged: PRD.md, Architecture.md
 
 ## Current state
 
-- S01 provides the runnable Authentication foundation; no other product slices are implemented.
-- The focused Authentication tests and React production build passed in the coding environment under Node.js 24.18.0 / npm 11.16.0. The user reports that approved-runtime tests, reset-email checks, and running the local app all succeeded.
-- S01 was accepted by the user on 25 November 2026 after they reported that approved-runtime tests, authentication/reset checks, and the local app run passed.
-- The approved stack is React + Node.js + one SQLite database in a localhost-only application.
+- S01–S13 are accepted. S05 (monthly Payment Record initialization and Mark as Paid) and S06 (Resident Payment Timeline) were accepted by the user on 27 November 2026.
+- The app provides Warden authentication, Resident and Room management, payment records and timelines, a dashboard and Resident search, Visitor Log, Maintenance Tracking and history, and a monthly rent collection CSV export.
+- Report Export uses only saved Payment Records for the selected month, includes Active and Departed Residents with records, gets Room Number through Room Management, and uses Payment Management for fees and totals. It is read-only.
+- Latest full checks: `npm.cmd test` passed 95/95; `npm.cmd run build` succeeded; `git diff --check` passed. These checks used Node.js v24.21.0 and npm 11.19.0. The approved target toolchain is Node.js 26.13.1 and npm 11.20.0, so rerun final checks on that toolchain before submission.
+- S11–S13 are integrated into `main`; S13 was accepted after the user reviewed November and December CSV exports on 27 November 2026.
 - Demo data must be synthetic only. Do not use the demo as a live financial record.
 
 ## Project context
@@ -20,9 +21,9 @@ The approved code tree and exact library pins are in plan.md. Authentication's m
 
 Use the approved Node.js 26.13.1 and npm 11.20.0 toolchain. The database is created outside the repository at `%LOCALAPPDATA%\HostelWardenDashboard\hostel-warden.sqlite`.
 
-1. Copy `.env.example` to `.env` with `Copy-Item .env.example .env`.
-2. Set `WARDEN_EMAIL` and `WARDEN_INITIAL_PASSWORD` in `.env`. Generate a random `SESSION_SECRET` locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Never share or commit `.env`; remove `WARDEN_INITIAL_PASSWORD` after the first account is seeded.
-3. Configure the dedicated Gmail account locally: set `SMTP_USER` and `SMTP_APP_PASSWORD` after enabling 2-Step Verification and creating its App Password. Do not paste credentials into chat. Without SMTP configuration, reset requests for the Warden account return an explicit configuration/delivery error.
+1. Copy `.env.example` to `.env` with `Copy-Item .env.example .env` if `.env` does not exist.
+2. Set `WARDEN_EMAIL` and `WARDEN_INITIAL_PASSWORD` in `.env` only when creating the first Warden account. Generate a random `SESSION_SECRET` locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Never share or commit `.env`; remove `WARDEN_INITIAL_PASSWORD` after the first account is seeded.
+3. Configure the dedicated Gmail account locally: set `SMTP_USER` and `SMTP_APP_PASSWORD` after enabling 2-Step Verification and creating its App Password. Do not paste credentials into chat. Without SMTP configuration, password-reset requests return an explicit configuration/delivery error.
 4. Install the approved pins from the lockfile with `npm.cmd ci`.
 5. Run checks with `npm.cmd test` and `npm.cmd run build`.
 6. Start the combined localhost-only development app with `npm.cmd run dev`, then open `http://127.0.0.1:3000`. For the built app, run `npm.cmd start` after `npm.cmd run build`.
@@ -33,9 +34,6 @@ The first start creates the one Warden account using the local initial credentia
 
 - Record actual slice loops in workflow-evidence-log.md.
 - Record actual member work in group-contribution-log.md.
-- Complete final-project-report.md only after implementation results exist.
-- plan.md is the current plan (plan-v08); plan-v01.md is its unchanged initial snapshot; plan-v02.md through plan-v07.md preserve earlier versions. Preserve future meaningful versions as plan-v09.md, etc.
-- Use four member chats described in plan.md and record genuine references. Do not invent prompts, results, tests, or contributions.
-
-
-
+- Complete final-project-report.md using verified results and actual member/course information; do not invent prompts, results, tests, or contributions.
+- plan.md is the living plan (current version: plan-v25). Numbered plan files preserve prior meaningful versions and branch-specific snapshots.
+- plan.md is the living plan (current version: plan-v26); plan-v25.md preserves the pre-acceptance version.

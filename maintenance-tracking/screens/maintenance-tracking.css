@@ -1,0 +1,85 @@
+.maintenance-tracking {
+  padding-top: 20px;
+}
+
+.maintenance-heading h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.maintenance-panel {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #dfe5eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.maintenance-panel h3 {
+  margin: 0 0 16px;
+}
+
+.maintenance-form {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(180px, 2fr);
+  align-items: center;
+  gap: 12px;
+  max-width: 620px;
+}
+
+.maintenance-form button {
+  justify-self: start;
+}
+
+.maintenance-history-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.maintenance-history-form input {
+  max-width: 220px;
+}
+
+.maintenance-table-wrap {
+  overflow-x: auto;
+}
+
+.maintenance-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.maintenance-table th,
+.maintenance-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #e7ebef;
+  text-align: left;
+}
+
+.maintenance-table td:last-child {
+  white-space: nowrap;
+}
+
+.maintenance-table td button + button {
+  margin-left: 8px;
+}
+
+@media (max-width: 600px) {
+  .maintenance-form {
+    grid-template-columns: 1fr;
+  }
+
+  .maintenance-form button {
+    grid-column: 1;
+  }
+
+  .maintenance-history-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .maintenance-history-form input {
+    max-width: none;
+  }
+}
