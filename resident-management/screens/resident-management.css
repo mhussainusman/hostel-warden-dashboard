@@ -20,7 +20,7 @@
 
 .resident-panel {
   min-width: 0;
-  padding: 20px;
+  padding: 24px 28px;
   border: 1px solid #dfe5eb;
   border-radius: 8px;
   background: #fff;
@@ -46,8 +46,14 @@
   border-top: 1px solid #dfe5eb;
 }
 
+.resident-record form + form {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #dfe5eb;
+}
+
 .resident-record > button {
-  margin-top: 12px;
+  margin-top: 20px;
 }
 
 @media (max-width: 720px) {

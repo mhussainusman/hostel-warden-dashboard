@@ -175,7 +175,7 @@ export default function RoomManagementApp() {
     await submit(async () => {
       const room = await requestJson(`/api/rooms/${encodeURIComponent(roomId)}`, {
         method: 'PATCH',
-        body: JSON.stringify({ floor: floorEdits[roomId] }),
+        body: JSON.stringify({ floor: floorEdits.get(roomId) }),
       });
       setSelectedRoomDetails((currentDetails) => (
         currentDetails?.roomId === room.roomId ? { ...currentDetails, ...room } : currentDetails
@@ -227,6 +227,10 @@ export default function RoomManagementApp() {
               <strong>{vacantRoomCount}</strong> vacant rooms
             </p>
           </div>
+          <ul className="room-map-legend" aria-label="Bed indicator key">
+            <li><span className="room-map-bed room-map-bed--available" aria-hidden="true" />Free bed</li>
+            <li><span className="room-map-bed room-map-bed--taken" aria-hidden="true" />Taken bed</li>
+          </ul>
         </header>
         {Object.keys(bedAvailabilityErrors).length > 0 && (
           <p className="notice error" role="alert">
@@ -238,11 +242,13 @@ export default function RoomManagementApp() {
           <div className="room-floor-map-list">
             {Array.from(roomsByFloor, ([floor, floorRooms]) => (
               <section className="room-floor-map" key={floor} aria-labelledby={`map-floor-${floor}`}>
-                <h4 id={`map-floor-${floor}`}>{floor}</h4>
+                <h4 id={`map-floor-${floor}`}>
+                  <span>Floor {floor}</span>
+                  <small>{floorRooms.length === 1 ? '1 room' : `${floorRooms.length} rooms`}</small>
+                </h4>
                 <div className="room-map-tiles">
                   {floorRooms.map((room) => {
                     const availableBeds = availableBedsByRoom[room.roomId];
-                    const bedmarkCount = availableBeds === undefined ? room.capacity : availableBeds;
                     const bedAvailabilityLabel = availableBeds === undefined
                       ? bedAvailabilityLoading
                         ? 'Loading remaining beds'
@@ -256,26 +262,27 @@ export default function RoomManagementApp() {
                         onClick={() => viewRoomDetails(room.roomId)}
                         key={room.roomId}
                       >
-                        <span className="room-map-tile-info">
-                          <span className="room-map-room-id">{room.roomId}</span>
+                        <span className="room-map-tile-top">
+                          <span className="room-map-room-id">
+                            <small>Room</small>
+                            {room.roomId}
+                          </span>
                           <span className={`room-status room-status--${room.roomStatus.toLowerCase()}`}>
                             {room.roomStatus}
                           </span>
-                          <span className="room-map-capacity">{room.capacity} beds</span>
                         </span>
-                        <span
-                          className="room-map-bedmarks"
-                          role="img"
-                          aria-label={bedAvailabilityLabel}
-                        >
-                          {Array.from({ length: bedmarkCount }, (_, index) => (
-                            <span
-                              className={availableBeds === undefined
-                                ? 'room-map-bedmark--loading'
-                                : 'room-map-bedmark--available'}
-                              key={index}
-                            />
-                          ))}
+                        <span className="room-map-beds" role="img" aria-label={bedAvailabilityLabel}>
+                          {Array.from({ length: room.capacity }, (_, index) => {
+                            const bedState = availableBeds === undefined
+                              ? 'loading'
+                              : index < room.capacity - availableBeds ? 'taken' : 'available';
+                            return <span className={`room-map-bed room-map-bed--${bedState}`} key={index} />;
+                          })}
+                        </span>
+                        <span className="room-map-capacity">
+                          {availableBeds === undefined
+                            ? `${room.capacity} beds`
+                            : `${availableBeds} of ${room.capacity} beds free`}
                         </span>
                       </button>
                     );

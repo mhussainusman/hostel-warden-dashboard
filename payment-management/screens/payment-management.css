@@ -81,3 +81,7 @@
     grid-column: 1;
   }
 }
+
+.payment-table td {
+  white-space: nowrap;
+}
