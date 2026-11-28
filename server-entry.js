@@ -133,7 +133,7 @@ async function startServer() {
           middlewareMode: true,
           host: '127.0.0.1',
         },
-        appType: 'custom',
+        appType: 'spa',
       });
     }
 
