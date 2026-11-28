@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import test from 'node:test';
+import { validateStatusChange } from '../business-rules/maintenance-rules.js';
 import { createAuthentication } from '../../authentication/index.js';
 import { createApplication } from '../../server-entry.js';
 import { createResidentManagement } from '../../resident-management/index.js';
@@ -438,4 +439,11 @@ test('Maintenance Tracking API is Authentication-first and supports create/statu
   );
   assert.equal(reopen.status, 200);
   assert.equal((await reopen.json()).resolutionDate, null);
+});
+
+test('a Resolved record can only be reopened to In Progress', () => {
+  assert.equal(validateStatusChange('Resolved', 'In Progress'), 'In Progress');
+  assert.equal(validateStatusChange('Pending', 'Resolved'), 'Resolved');
+  assert.throws(() => validateStatusChange('Resolved', 'Pending'), /only be reopened/);
+  assert.throws(() => validateStatusChange('Resolved', 'Resolved'), /only be reopened/);
 });

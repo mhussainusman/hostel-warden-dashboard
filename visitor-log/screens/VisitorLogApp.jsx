@@ -121,6 +121,69 @@ export default function VisitorLogApp() {
       {message && <p className="notice" role="status">{message}</p>}
       {errorMessage && <p className="notice error" role="alert">{errorMessage}</p>}
 
+      <section className="visitor-history-panel" aria-labelledby="visitor-history-title">
+        <h3 id="visitor-history-title">Visitor Log history</h3>
+        <form className="visitor-history-form" onSubmit={searchHistory}>
+          <div>
+            <label htmlFor="history-date">Date</label>
+            <input
+              id="history-date"
+              type="date"
+              value={historyDate}
+              onChange={(event) => {
+                setHistoryDate(event.target.value);
+                if (event.target.value) setHistoryResidentId('');
+              }}
+              disabled={historyLoading}
+            />
+          </div>
+          <div>
+            <label htmlFor="history-resident-id">Resident ID</label>
+            <input
+              id="history-resident-id"
+              value={historyResidentId}
+              onChange={(event) => {
+                setHistoryResidentId(event.target.value);
+                if (event.target.value) setHistoryDate('');
+              }}
+              disabled={historyLoading}
+            />
+          </div>
+          <button type="submit" disabled={historyLoading || (!historyDate && !historyResidentId)}>
+            {historyLoading ? 'Searching…' : 'Search history'}
+          </button>
+        </form>
+
+        {historyLoading && <p role="status">Searching visitor history…</p>}
+        {!historyLoading && historyVisitors.length === 0 && <p>No Visitor Records match this search.</p>}
+        {historyVisitors.length > 0 && (
+          <div className="visitor-log-table-wrap">
+            <table className="visitor-log-table">
+              <thead>
+                <tr>
+                  <th scope="col">Visitor</th>
+                  <th scope="col">Resident ID</th>
+                  <th scope="col">Purpose</th>
+                  <th scope="col">Checked in</th>
+                  <th scope="col">Checked out</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyVisitors.map((visitor) => (
+                  <tr key={visitor.visitorRecordId}>
+                    <th scope="row">{visitor.visitorName}</th>
+                    <td>{visitor.residentId}</td>
+                    <td>{visitor.purpose}</td>
+                    <td>{formatLocalTime(visitor.checkInTime)}</td>
+                    <td>{visitor.checkOutTime ? formatLocalTime(visitor.checkOutTime) : 'Currently checked in'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <div className="visitor-log-panels">
         <section className="visitor-log-panel" aria-labelledby="visitor-check-in-title">
           <h3 id="visitor-check-in-title">Check in a visitor</h3>
@@ -193,69 +256,6 @@ export default function VisitorLogApp() {
           )}
         </section>
       </div>
-
-      <section className="visitor-history-panel" aria-labelledby="visitor-history-title">
-        <h3 id="visitor-history-title">Visitor Log history</h3>
-        <form className="visitor-history-form" onSubmit={searchHistory}>
-          <div>
-            <label htmlFor="history-date">Date</label>
-            <input
-              id="history-date"
-              type="date"
-              value={historyDate}
-              onChange={(event) => {
-                setHistoryDate(event.target.value);
-                if (event.target.value) setHistoryResidentId('');
-              }}
-              disabled={historyLoading}
-            />
-          </div>
-          <div>
-            <label htmlFor="history-resident-id">Resident ID</label>
-            <input
-              id="history-resident-id"
-              value={historyResidentId}
-              onChange={(event) => {
-                setHistoryResidentId(event.target.value);
-                if (event.target.value) setHistoryDate('');
-              }}
-              disabled={historyLoading}
-            />
-          </div>
-          <button type="submit" disabled={historyLoading || (!historyDate && !historyResidentId)}>
-            {historyLoading ? 'Searching…' : 'Search history'}
-          </button>
-        </form>
-
-        {historyLoading && <p role="status">Searching visitor history…</p>}
-        {!historyLoading && historyVisitors.length === 0 && <p>No Visitor Records match this search.</p>}
-        {historyVisitors.length > 0 && (
-          <div className="visitor-log-table-wrap">
-            <table className="visitor-log-table">
-              <thead>
-                <tr>
-                  <th scope="col">Visitor</th>
-                  <th scope="col">Resident ID</th>
-                  <th scope="col">Purpose</th>
-                  <th scope="col">Checked in</th>
-                  <th scope="col">Checked out</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historyVisitors.map((visitor) => (
-                  <tr key={visitor.visitorRecordId}>
-                    <th scope="row">{visitor.visitorName}</th>
-                    <td>{visitor.residentId}</td>
-                    <td>{visitor.purpose}</td>
-                    <td>{formatLocalTime(visitor.checkInTime)}</td>
-                    <td>{visitor.checkOutTime ? formatLocalTime(visitor.checkOutTime) : 'Currently checked in'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </section>
   );
 }

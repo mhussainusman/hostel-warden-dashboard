@@ -114,6 +114,15 @@ function getActiveResidents(residentManagement) {
   });
 }
 
+// FR-08, FR-12: No Payment Record is due for a month before the Resident joined.
+function listResidentsForMonth(repository, residentManagement, billingMonth) {
+  return getActiveResidents(residentManagement).filter((resident) => (
+    typeof resident.joinDate !== 'string'
+    || resident.joinDate.slice(0, 7) <= billingMonth
+    || Boolean(repository.getPaymentRecord(resident.residentId, billingMonth))
+  ));
+}
+
 function getMonthData(repository, residents, billingMonth) {
   return {
     month: billingMonth,
@@ -168,6 +177,49 @@ export function createPaymentService({ repository, residentManagement, now = Dat
     throw new TypeError('Payment Management requires Resident Management public Resident lookup interfaces.');
   }
 
+  // FR-07, FR-08: Builds a timeline from Resident details and Payment-owned records.
+  function buildResidentTimeline(residentId, resident) {
+    if (resident.status !== 'Active' && resident.status !== 'Departed') {
+      throw new Error('Resident Management returned an invalid Resident Status.');
+    }
+    const joinDate = validateResidentDate(resident.joinDate);
+    const timestamp = getTimestamp(now);
+    const currentDate = new Date(timestamp).toISOString().slice(0, 10);
+    const currentMonth = currentDate.slice(0, 7);
+    const paymentRecords = repository.listRecordsForResident(residentId);
+    const savedMonths = paymentRecords.map((record) => {
+      try {
+        validateBillingMonth(record.billing_month);
+      } catch {
+        throw new Error('Payment Management storage contains an invalid billing month.');
+      }
+      return record.billing_month;
+    });
+    const lastSavedMonth = savedMonths.length > 0 ? savedMonths[savedMonths.length - 1] : null;
+    const isDeparted = resident.status === 'Departed';
+    const endMonth = isDeparted
+      ? (lastSavedMonth && lastSavedMonth < currentMonth ? lastSavedMonth : lastSavedMonth ? currentMonth : null)
+      : currentMonth;
+
+    return {
+      residentId,
+      residentStatus: resident.status,
+      startMonth: joinDate.slice(0, 7),
+      endMonth,
+      departureCutoffUnresolved: isDeparted,
+      departureCutoffSource: isDeparted
+        ? (lastSavedMonth ? 'last-saved-payment-record' : 'no-saved-payment-record')
+        : null,
+      months: buildTimelineMonths({
+        residentId,
+        joinDate,
+        endMonth,
+        paymentRecords,
+        currentDate,
+      }),
+    };
+  }
+
   return {
     getMonth(monthInput) {
       let billingMonth;
@@ -176,7 +228,54 @@ export function createPaymentService({ repository, residentManagement, now = Dat
       } catch (error) {
         throw new PaymentManagementError(error.message, 400);
       }
-      return getMonthData(repository, getActiveResidents(residentManagement), billingMonth);
+      return getMonthData(
+        repository,
+        listResidentsForMonth(repository, residentManagement, billingMonth),
+        billingMonth,
+      );
+    },
+
+    // FR-12: Opening the Payment Management screen creates the month's missing Unpaid records.
+    openMonth(monthInput) {
+      let billingMonth;
+      try {
+        billingMonth = validateBillingMonth(monthInput);
+      } catch (error) {
+        throw new PaymentManagementError(error.message, 400);
+      }
+      const timestamp = getTimestamp(now);
+      const residents = listResidentsForMonth(repository, residentManagement, billingMonth);
+
+      // ASSUMPTION: opening a future month creates nothing; the Warden can still initialize it by button.
+      // A Resident with no earlier rent amount waits for the Warden to enter the first one (PRD A-03).
+      if (billingMonth <= new Date(timestamp).toISOString().slice(0, 7)) {
+        const records = residents
+          .filter(({ residentId }) => !repository.getPaymentRecord(residentId, billingMonth))
+          .map(({ residentId }) => ({
+            residentId,
+            billingMonth,
+            rentAmount: repository.getLatestRentAmount(residentId, billingMonth),
+            dueDate: getPaymentDueDate(billingMonth),
+          }))
+          .filter(({ rentAmount }) => rentAmount !== null);
+        if (records.length > 0) {
+          repository.initializeMonth({ records, recordedAt: timestamp });
+        }
+      }
+
+      return getMonthData(repository, residents, billingMonth);
+    },
+
+    // FR-05, Conversation 6: Payment Status for the current month, answered from Payment-owned records.
+    getCurrentPaymentStatuses(residentIds) {
+      const billingMonth = new Date(getTimestamp(now)).toISOString().slice(0, 7);
+      return {
+        month: billingMonth,
+        statuses: residentIds.map((residentId) => ({
+          residentId,
+          status: repository.getPaymentRecord(residentId, billingMonth)?.status || 'Unpaid',
+        })),
+      };
     },
 
     // FR-01–03: Payment Management supplies selected-month totals and statuses.
@@ -218,45 +317,16 @@ export function createPaymentService({ repository, residentManagement, now = Dat
       if (!resident) {
         throw new PaymentManagementError('Resident not found.', 404);
       }
-      if (resident.status !== 'Active' && resident.status !== 'Departed') {
-        throw new Error('Resident Management returned an invalid Resident Status.');
-      }
-      const joinDate = validateResidentDate(resident.joinDate);
-      const timestamp = getTimestamp(now);
-      const currentDate = new Date(timestamp).toISOString().slice(0, 10);
-      const currentMonth = currentDate.slice(0, 7);
-      const paymentRecords = repository.listRecordsForResident(residentId);
-      const savedMonths = paymentRecords.map((record) => {
-        try {
-          validateBillingMonth(record.billing_month);
-        } catch {
-          throw new Error('Payment Management storage contains an invalid billing month.');
-        }
-        return record.billing_month;
-      });
-      const lastSavedMonth = savedMonths.length > 0 ? savedMonths[savedMonths.length - 1] : null;
-      const isDeparted = resident.status === 'Departed';
-      const endMonth = isDeparted
-        ? (lastSavedMonth && lastSavedMonth < currentMonth ? lastSavedMonth : lastSavedMonth ? currentMonth : null)
-        : currentMonth;
+      return buildResidentTimeline(residentId, resident);
+    },
 
-      return {
-        residentId,
-        residentStatus: resident.status,
-        startMonth: joinDate.slice(0, 7),
-        endMonth,
-        departureCutoffUnresolved: isDeparted,
-        departureCutoffSource: isDeparted
-          ? (lastSavedMonth ? 'last-saved-payment-record' : 'no-saved-payment-record')
-          : null,
-        months: buildTimelineMonths({
-          residentId,
-          joinDate,
-          endMonth,
-          paymentRecords,
-          currentDate,
-        }),
-      };
+    // FR-07, Conversation 3: Answers without calling a third component (ADR-001 R6).
+    getTimelineForResident(residentIdInput, resident) {
+      const residentId = validateResidentId(residentIdInput);
+      if (!resident || resident.residentId !== residentId) {
+        throw new PaymentManagementError('Resident not found.', 404);
+      }
+      return buildResidentTimeline(residentId, resident);
     },
 
     initializeMonth(monthInput, data) {
@@ -267,7 +337,7 @@ export function createPaymentService({ repository, residentManagement, now = Dat
         throw new PaymentManagementError(error.message, 400);
       }
       const rentAmounts = parseRentAmounts(data);
-      const residents = getActiveResidents(residentManagement);
+      const residents = listResidentsForMonth(repository, residentManagement, billingMonth);
       const activeResidentIds = new Set(residents.map(({ residentId }) => residentId));
       const existingRecords = new Map();
       const carriedRents = new Map();

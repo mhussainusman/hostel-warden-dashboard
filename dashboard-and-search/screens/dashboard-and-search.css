@@ -252,3 +252,15 @@ button.dashboard-metric[aria-pressed="true"] {
     grid-row: auto;
   }
 }
+
+/* FR-06: Keep the Resident ID search button beside its input. */
+.timeline-search {
+  grid-template-columns: minmax(0, 440px) auto;
+  justify-content: start;
+}
+
+@media (max-width: 520px) {
+  .timeline-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

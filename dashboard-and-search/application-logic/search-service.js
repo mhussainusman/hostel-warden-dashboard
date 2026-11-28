@@ -34,7 +34,11 @@ export function createDashboardSearchService({ residentManagement, paymentManage
         throw new Error('Resident Management returned a different Resident ID than requested.');
       }
 
-      const timeline = paymentManagement.getResidentTimelineData(residentId);
+      const timeline = paymentManagement.getResidentTimelineData(residentId, {
+        residentId: resident.residentId,
+        status: resident.status,
+        joinDate: resident.joinDate,
+      });
       if (
         !timeline
         || timeline.residentId !== residentId

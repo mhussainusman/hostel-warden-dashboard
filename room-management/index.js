@@ -20,11 +20,11 @@ function createHandler(handler) {
 }
 
 // FR-04, FR-05, FR-11, FR-16: Room Management public interface; routes are registered by the root composition.
-export function createRoomManagement({ databasePath, residentManagement, now } = {}) {
+export function createRoomManagement({ databasePath, residentManagement, paymentManagement, now } = {}) {
   const repository = createRoomRepository({ databasePath });
   let service;
   try {
-    service = createRoomService({ repository, residentManagement, now });
+    service = createRoomService({ repository, residentManagement, paymentManagement, now });
   } catch (error) {
     repository.close();
     throw error;

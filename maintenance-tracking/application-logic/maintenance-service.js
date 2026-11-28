@@ -5,6 +5,7 @@ import {
   normalizeReportedIssue,
   validateReportingDate,
   validateResolutionDate,
+  validateStatusChange,
 } from '../business-rules/maintenance-rules.js';
 
 // FR-15, BR-07: Maintenance Tracking application logic owns status transitions.
@@ -113,6 +114,7 @@ export function createMaintenanceService({ repository, roomManagement, now = Dat
 
       const maintenanceStatus = mapValidationError(() =>
         normalizeMaintenanceStatus(data.maintenanceStatus));
+      mapValidationError(() => validateStatusChange(current.maintenance_status, maintenanceStatus));
       const today = formatIsoDate(now());
       let resolutionDate = null;
       if (maintenanceStatus === 'Resolved') {

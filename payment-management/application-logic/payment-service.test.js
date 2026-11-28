@@ -456,3 +456,34 @@ test('only Payment Management contains SQL writes to Payment Records', () => {
     }
   }
 });
+
+test('creates no record or charge for a month before the Resident joined', (t) => {
+  const fixture = createFixture(t);
+
+  assert.deepEqual(fixture.service.getMonth('2026-02').residents, []);
+  assert.deepEqual(fixture.service.initializeMonth('2026-02', { rentAmounts: [] }), []);
+  assert.equal(fixture.repository.getPaymentRecord('R-100', '2026-02'), null);
+});
+
+test('opening a month creates missing records from the carried rent, but not for future months', (t) => {
+  const fixture = createFixture(t, { now: () => Date.UTC(2026, 3, 10, 12) });
+
+  assert.equal(fixture.service.openMonth('2026-03').residents[0].paymentRecord, null);
+  enterFirstMonth(fixture);
+  assert.equal(fixture.service.openMonth('2026-04').residents[0].paymentRecord.rentAmount, 45000);
+  fixture.service.openMonth('2026-04');
+  assert.equal(fixture.repository.listActivity().length, 2);
+  assert.equal(fixture.service.openMonth('2026-05').residents[0].paymentRecord, null);
+});
+
+test('supplies current-month Payment Status, showing Unpaid when no record exists', (t) => {
+  const fixture = createFixture(t);
+
+  assert.deepEqual(fixture.service.getCurrentPaymentStatuses(['R-100']), {
+    month: '2026-03',
+    statuses: [{ residentId: 'R-100', status: 'Unpaid' }],
+  });
+  enterFirstMonth(fixture);
+  fixture.service.markPaid('R-100', '2026-03', { confirmed: true });
+  assert.equal(fixture.service.getCurrentPaymentStatuses(['R-100']).statuses[0].status, 'Paid');
+});

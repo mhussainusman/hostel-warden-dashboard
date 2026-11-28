@@ -61,3 +61,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* FR-10: Find by Resident ID sits first, as a full-width search bar. */
+.resident-panels {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.resident-search > form {
+  grid-template-columns: minmax(0, 440px) auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.resident-search > form label {
+  grid-column: 1 / -1;
+}
+
+.resident-search > form button {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .resident-search > form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

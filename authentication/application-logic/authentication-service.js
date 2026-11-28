@@ -39,40 +39,49 @@ export function createAuthenticationService({
     });
   }
 
+  async function attemptSignIn(emailInput, password) {
+    const attemptedAt = now();
+    const email = normalizeEmail(emailInput);
+    const warden = repository.getWarden(email);
+    if (!warden) {
+      repository.recordFailedSignIn({
+        attemptedAt,
+        failedPasswordAttempts: null,
+      });
+      return false;
+    }
+
+    if (isAccountLocked(warden.failed_password_attempts)) {
+      repository.recordFailedSignIn({
+        attemptedAt,
+        failedPasswordAttempts: warden.failed_password_attempts,
+      });
+      return false;
+    }
+
+    const validPassword = typeof password === 'string'
+      && Buffer.byteLength(password, 'utf8') <= 72
+      && await bcrypt.compare(password, warden.password_hash);
+    if (!validPassword) {
+      repository.recordFailedSignIn({
+        attemptedAt,
+        failedPasswordAttempts: nextFailedPasswordAttempts(warden.failed_password_attempts),
+      });
+      return false;
+    }
+
+    repository.recordSuccessfulSignIn(attemptedAt);
+    return true;
+  }
+
+  // NFR-05: Attempts are checked one at a time so parallel guesses cannot share a failed-attempt count.
+  let previousSignIn = Promise.resolve();
+
   return {
-    async signIn(emailInput, password) {
-      const attemptedAt = now();
-      const email = normalizeEmail(emailInput);
-      const warden = repository.getWarden(email);
-      if (!warden) {
-        repository.recordFailedSignIn({
-          attemptedAt,
-          failedPasswordAttempts: null,
-        });
-        return false;
-      }
-
-      if (isAccountLocked(warden.failed_password_attempts)) {
-        repository.recordFailedSignIn({
-          attemptedAt,
-          failedPasswordAttempts: warden.failed_password_attempts,
-        });
-        return false;
-      }
-
-      const validPassword = typeof password === 'string'
-        && Buffer.byteLength(password, 'utf8') <= 72
-        && await bcrypt.compare(password, warden.password_hash);
-      if (!validPassword) {
-        repository.recordFailedSignIn({
-          attemptedAt,
-          failedPasswordAttempts: nextFailedPasswordAttempts(warden.failed_password_attempts),
-        });
-        return false;
-      }
-
-      repository.recordSuccessfulSignIn(attemptedAt);
-      return true;
+    signIn(emailInput, password) {
+      const attempt = previousSignIn.then(() => attemptSignIn(emailInput, password));
+      previousSignIn = attempt.catch(() => {});
+      return attempt;
     },
 
     async requestPasswordReset(emailInput) {

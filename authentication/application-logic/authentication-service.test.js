@@ -230,3 +230,15 @@ test('development root serves Vite-transformed React HTML with HMR', async (t) =
   assert.match(html, /\/@react-refresh/);
   assert.match(html, /\/client-entry\.jsx/);
 });
+
+test('parallel wrong passwords cannot bypass the five-attempt lock', async (t) => {
+  const fixture = createFixture(t);
+
+  const attempts = Array.from({ length: 8 }, () => fixture.service.signIn(WARDEN_EMAIL, 'wrong-password'));
+  attempts.push(fixture.service.signIn(WARDEN_EMAIL, WARDEN_PASSWORD));
+  const results = await Promise.all(attempts);
+
+  assert.equal(results.includes(true), false);
+  assert.equal(fixture.repository.getWardenAccount().failed_password_attempts, 5);
+  fixture.close();
+});

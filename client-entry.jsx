@@ -42,8 +42,8 @@ const pages = [
     description: 'Monthly records, payment actions, and Resident timelines.',
     content: (
       <>
-        <PaymentManagementApp />
         <DashboardAndSearchApp view="timeline" />
+        <PaymentManagementApp />
       </>
     ),
   },

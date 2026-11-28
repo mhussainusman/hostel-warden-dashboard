@@ -57,3 +57,11 @@ export function validateResolutionDate(value, reportingDate, today) {
   }
   return value;
 }
+
+// FR-15, AC-15.7: A Resolved record changes only by being reopened to In Progress.
+export function validateStatusChange(currentStatus, nextStatus) {
+  if (currentStatus === 'Resolved' && nextStatus !== 'In Progress') {
+    throw new Error('A Resolved record can only be reopened to In Progress.');
+  }
+  return nextStatus;
+}

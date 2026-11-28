@@ -165,11 +165,11 @@ test('Payment Management public timeline query is read-only and owns the returne
   const paymentManagement = createPaymentManagement({
     databasePath,
     residentManagement: {
-      getResidentById(residentId) {
-        return residentId === resident.residentId ? resident : null;
+      getResidentById() {
+        throw new Error('Payment Management must not call a third component to answer (ADR-001 R6).');
       },
       listActiveResidents() {
-        return [resident];
+        throw new Error('Payment Management must not call a third component to answer (ADR-001 R6).');
       },
     },
     now: () => Date.UTC(2026, 2, 10, 12),
@@ -181,14 +181,14 @@ test('Payment Management public timeline query is read-only and owns the returne
     rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  const result = paymentManagement.getResidentTimelineData('R-100');
+  const result = paymentManagement.getResidentTimelineData('R-100', resident);
   assert.equal(result.residentId, 'R-100');
   assert.equal(result.months.length, 1);
   assert.equal(result.months[0].status, 'Unpaid');
   assert.equal(repository.getPaymentRecord('R-100', '2026-03'), null);
   assert.equal(repository.listActivity().length, 0);
   assert.throws(
-    () => paymentManagement.getResidentTimelineData('R-404'),
+    () => paymentManagement.getResidentTimelineData('R-404', resident),
     (error) => error.status === 404,
   );
 });

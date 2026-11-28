@@ -148,52 +148,7 @@ export default function ResidentManagementApp() {
       {errorMessage && <p className="notice error" role="alert">{errorMessage}</p>}
 
       <div className="resident-panels">
-        <section className="resident-panel" aria-labelledby="create-resident-title">
-          <h3 id="create-resident-title">Create Resident</h3>
-          <form onSubmit={createResident}>
-            <label htmlFor="new-resident-id">Resident ID</label>
-            <input
-              id="new-resident-id"
-              value={createForm.residentId}
-              onChange={(event) => setCreateForm({ ...createForm, residentId: event.target.value })}
-              required
-            />
-            <label htmlFor="new-resident-name">Full Name</label>
-            <input
-              id="new-resident-name"
-              value={createForm.fullName}
-              onChange={(event) => setCreateForm({ ...createForm, fullName: event.target.value })}
-              required
-            />
-            <label htmlFor="new-resident-room-id">Room ID (optional)</label>
-            <input
-              id="new-resident-room-id"
-              value={createForm.roomId}
-              onChange={(event) => setCreateForm({ ...createForm, roomId: event.target.value })}
-            />
-            <label htmlFor="new-resident-join-date">Join Date</label>
-            <input
-              id="new-resident-join-date"
-              type="date"
-              value={createForm.joinDate}
-              onChange={(event) => setCreateForm({ ...createForm, joinDate: event.target.value })}
-              required
-            />
-            <label htmlFor="new-resident-deposit">Security Deposit</label>
-            <input
-              id="new-resident-deposit"
-              type="number"
-              min="0"
-              step="1"
-              value={createForm.securityDeposit}
-              onChange={(event) => setCreateForm({ ...createForm, securityDeposit: event.target.value })}
-              required
-            />
-            <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Create Resident'}</button>
-          </form>
-        </section>
-
-        <section className="resident-panel" aria-labelledby="find-resident-title">
+        <section className="resident-panel resident-search" aria-labelledby="find-resident-title">
           <h3 id="find-resident-title">Find by Resident ID</h3>
           <form onSubmit={findResident}>
             <label htmlFor="find-resident-id">Resident ID</label>
@@ -260,6 +215,51 @@ export default function ResidentManagementApp() {
               )}
             </div>
           )}
+        </section>
+
+        <section className="resident-panel" aria-labelledby="create-resident-title">
+          <h3 id="create-resident-title">Create Resident</h3>
+          <form onSubmit={createResident}>
+            <label htmlFor="new-resident-id">Resident ID</label>
+            <input
+              id="new-resident-id"
+              value={createForm.residentId}
+              onChange={(event) => setCreateForm({ ...createForm, residentId: event.target.value })}
+              required
+            />
+            <label htmlFor="new-resident-name">Full Name</label>
+            <input
+              id="new-resident-name"
+              value={createForm.fullName}
+              onChange={(event) => setCreateForm({ ...createForm, fullName: event.target.value })}
+              required
+            />
+            <label htmlFor="new-resident-room-id">Room ID (optional)</label>
+            <input
+              id="new-resident-room-id"
+              value={createForm.roomId}
+              onChange={(event) => setCreateForm({ ...createForm, roomId: event.target.value })}
+            />
+            <label htmlFor="new-resident-join-date">Join Date</label>
+            <input
+              id="new-resident-join-date"
+              type="date"
+              value={createForm.joinDate}
+              onChange={(event) => setCreateForm({ ...createForm, joinDate: event.target.value })}
+              required
+            />
+            <label htmlFor="new-resident-deposit">Security Deposit</label>
+            <input
+              id="new-resident-deposit"
+              type="number"
+              min="0"
+              step="1"
+              value={createForm.securityDeposit}
+              onChange={(event) => setCreateForm({ ...createForm, securityDeposit: event.target.value })}
+              required
+            />
+            <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Create Resident'}</button>
+          </form>
         </section>
       </div>
     </section>

@@ -36,7 +36,10 @@ export default function PaymentManagementApp() {
     setLoading(true);
     setErrorMessage('');
     try {
-      const result = await requestJson(`/api/payments/${encodeURIComponent(selectedMonth)}`);
+      const result = await requestJson(`/api/payments/${encodeURIComponent(selectedMonth)}/open`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
       if (requestId === monthRequest.current) {
         setMonthData(result);
       }
@@ -146,8 +149,8 @@ export default function PaymentManagementApp() {
       {monthData && (
         <>
           <p className="payment-guidance">
-            Initialize this month explicitly. New records are Unpaid, due on the 7th, and use the full monthly rent.
-            Mark as Paid asks for confirmation and does not accept an amount.
+            Records are created when you open a month. For a Resident's first record, enter the monthly rent and
+            initialize it. New records are Unpaid and due on the 7th. Mark as Paid does not accept an amount.
           </p>
           <form className="payment-initialization" onSubmit={initializeMonth}>
             <div className="payment-table-wrap">

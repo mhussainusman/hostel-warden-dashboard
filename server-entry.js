@@ -85,7 +85,9 @@ export function createApplication(authentication, {
     app.get('/api/payments/:residentId/timeline', paymentManagement.getResidentTimeline);
     // FR-09, FR-12: Read the selected month's Payment Records through Payment Management.
     app.get('/api/payments/:month', paymentManagement.getMonth);
-    // FR-12: Initialize Unpaid records only after explicit Warden action.
+    // FR-12: Create the month's missing Unpaid records when the Warden opens the Payment screen.
+    app.post('/api/payments/:month/open', paymentManagement.openMonth);
+    // FR-12: Initialize records that need a first rent amount after explicit Warden action.
     app.post('/api/payments/:month/initialize', paymentManagement.initializeMonth);
     // FR-09, FR-12: Mark full rent Paid only after the Warden confirms.
     app.post('/api/payments/:month/:residentId/mark-paid', paymentManagement.markPaid);
@@ -197,7 +199,14 @@ async function startServer() {
       },
     };
     residentManagement = createResidentManagement({ roomManagement: roomManagementInterface });
-    roomManagement = createRoomManagement({ residentManagement });
+    roomManagement = createRoomManagement({
+      residentManagement,
+      paymentManagement: {
+        getCurrentPaymentStatuses(residentIds) {
+          return paymentManagement.getCurrentPaymentStatuses(residentIds);
+        },
+      },
+    });
     maintenanceTracking = createMaintenanceTracking({
       roomManagement: {
         getRoomCapacity(roomId) {

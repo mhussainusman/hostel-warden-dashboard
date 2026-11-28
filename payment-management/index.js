@@ -39,6 +39,13 @@ export function createPaymentManagement({ databasePath, residentManagement, now 
       response.json(service.getMonth(request.params.month));
     }),
 
+    // FR-12: Payment Management screen open action.
+    openMonth: createHandler((request, response) => {
+      response.json(service.openMonth(request.params.month));
+    }),
+    getCurrentPaymentStatuses(residentIds) {
+      return service.getCurrentPaymentStatuses(residentIds);
+    },
     getDashboardSummary(month) {
       return service.getDashboardSummary(month);
     },
@@ -47,8 +54,8 @@ export function createPaymentManagement({ databasePath, residentManagement, now 
       response.json(service.getResidentTimeline(request.params.residentId));
     }),
 
-    getResidentTimelineData(residentId) {
-      return service.getResidentTimeline(residentId);
+    getResidentTimelineData(residentId, resident) {
+      return service.getTimelineForResident(residentId, resident);
     },
 
     initializeMonth: createHandler((request, response) => {
