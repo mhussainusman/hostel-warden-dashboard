@@ -9,7 +9,7 @@ import { createApplication } from '../../server-entry.js';
 import { createResidentManagement } from '../../resident-management/index.js';
 import { createRoomManagement } from '../index.js';
 import { createRoomRepository } from '../data-access/room-repository.js';
-import { groupRoomsByFloor } from '../screens/room-map-view.js';
+import { countAvailableBeds, groupRoomsByFloor } from '../screens/room-map-view.js';
 import { createRoomService } from './room-service.js';
 
 const WARDEN_EMAIL = 'warden@example.test';
@@ -154,6 +154,22 @@ test('groups Rooms by floor for the Room Map', () => {
     ['Ground', ['G-1', 'G-2']],
     ['First', ['F-1']],
   ]);
+});
+
+test('Room map available-bed count includes only Active Residents', () => {
+  assert.equal(countAvailableBeds({
+    capacity: 4,
+    residents: [{ status: 'Active' }, { status: 'Departed' }],
+  }), 3);
+  assert.equal(countAvailableBeds({ capacity: 4, residents: [] }), 4);
+});
+
+test('Room map tiles open the existing Room details panel', () => {
+  const screenSource = readFileSync(new URL('../screens/RoomManagementApp.jsx', import.meta.url), 'utf8');
+
+  assert.match(screenSource, /className="room-panel room-map-panel"/);
+  assert.match(screenSource, /onClick=\{\(\) => viewRoomDetails\(room\.roomId\)\}/);
+  assert.match(screenSource, /id="room-details-panel"/);
 });
 
 test('the Room Map renders Vacant Rooms with a grey background', () => {

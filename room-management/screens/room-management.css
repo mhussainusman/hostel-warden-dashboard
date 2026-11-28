@@ -1,27 +1,178 @@
 .room-management {
-  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  margin-bottom: 48px;
+}
+
+.room-management > .room-heading {
+  order: 0;
+}
+
+.room-management > .notice {
+  order: 1;
+}
+
+.room-management > .room-map-panel {
+  order: 2;
+}
+
+.room-management > .room-panel.room-details {
+  order: 3;
+}
+
+.room-management > .room-panel:not(.room-map-panel):not(.room-details) {
+  order: 4;
+}
+
+.room-management > .room-floor-list {
+  order: 5;
 }
 
 .room-heading {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 
 .room-heading h2 {
   margin: 0;
-  font-size: 1.5rem;
+  color: #29362a;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.035em;
 }
 
 .room-panel {
   min-width: 0;
   margin-top: 20px;
   padding: 20px;
-  border: 1px solid #dfe5eb;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid #e4e0d5;
+  border-radius: 17px;
+  background: #fffdf8;
+  box-shadow: 0 10px 28px rgb(47 53 41 / 4%);
 }
 
 .room-panel h3 {
   margin: 0 0 16px;
+}
+
+.room-map-panel {
+  padding: clamp(24px, 4vw, 36px);
+}
+
+.room-map-heading h3 {
+  margin: 0;
+  color: #29362a;
+  font-size: 1.4rem;
+}
+
+.room-map-summary {
+  margin: 12px 0 0;
+  color: #70766c;
+}
+
+.room-map-summary strong {
+  color: #526b4c;
+  font-size: 1.45rem;
+}
+
+.room-floor-map-list {
+  display: grid;
+  gap: 30px;
+  margin-top: 32px;
+}
+
+.room-floor-map h4 {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+}
+
+.room-map-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+
+.room-map-tile {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 120px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #dfe5d6;
+  border-radius: 15px;
+  background: #e6ecdf;
+  color: #29362a;
+  font-weight: 400;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.room-map-tile--vacant {
+  background: #f0f1eb;
+}
+
+.room-map-tile:hover:not(:disabled) {
+  border-color: #9eae94;
+  background: #e6ecdf;
+  color: #29362a;
+}
+
+.room-map-tile--vacant:hover:not(:disabled) {
+  background: #f0f1eb;
+}
+
+.room-map-tile[aria-pressed="true"] {
+  border-color: #526b4c;
+  box-shadow: 0 0 0 2px rgb(82 107 76 / 16%);
+}
+
+.room-map-tile-info {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+}
+
+.room-map-room-id {
+  color: #29362a;
+  font-size: 1.35rem;
+  font-weight: 750;
+}
+
+.room-map-capacity {
+  color: #70766c;
+  font-size: 0.9rem;
+}
+
+.room-map-bedmarks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.room-map-bedmarks span {
+  width: 6px;
+  height: 24px;
+  border-radius: 2px;
+  background: #71856a;
+}
+
+.room-map-bedmarks .room-map-bedmark--loading {
+  background: #a7afa0;
+}
+
+.room-map-panel > .notice {
+  margin: 16px 0 0;
+}
+
+.room-map-panel .room-empty {
+  margin: 28px 0 4px;
+}
+
+.room-details {
+  scroll-margin-top: 110px;
 }
 
 .room-form {

@@ -47,3 +47,9 @@ Record actual slice-by-slice AI-native work as it happens. Do not invent prompts
 
 For checks not run, leave results blank and label them not run.
 | 27 Nov 2026 | plan-v25 | Preserved plan-v24.md; recorded user acceptance of S13 after manual review of November/December CSV downloads | Downloaded exports had correct selected month, two rows each, expected status mixes, valid format, and totals matching saved data. User confirmed S13 was done. | User |
+
+## Room Map UI follow-up — 28 November 2026
+
+- Restored the floor-grouped Room map to the Rooms screen with occupied/vacant counts and one bed marker per available bed. Room tiles are buttons that load and scroll to that Room's existing details panel; room creation and floor-update controls remain below the map.
+- Bed availability uses the existing Room Management details read and counts Active Residents only. No routes, schema, or business rules changed.
+- Checks: `npm.cmd test` passed 97/97; `npm.cmd run build` succeeded; `git diff --check` passed. Added checks cover Active-only bed counts and room-tile details navigation.

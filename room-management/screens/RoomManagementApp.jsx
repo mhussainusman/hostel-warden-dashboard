@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { groupRoomsByFloor } from './room-map-view.js';
+import { countAvailableBeds, groupRoomsByFloor } from './room-map-view.js';
 
 async function requestJson(url, options = {}) {
   const response = await fetch(url, {
@@ -19,6 +19,9 @@ async function requestJson(url, options = {}) {
 // FR-04, FR-05, FR-11: Warden screens for the Room map, details, and master data.
 export default function RoomManagementApp() {
   const [rooms, setRooms] = useState([]);
+  const [availableBedsByRoom, setAvailableBedsByRoom] = useState({});
+  const [bedAvailabilityErrors, setBedAvailabilityErrors] = useState({});
+  const [bedAvailabilityLoading, setBedAvailabilityLoading] = useState(true);
   const [floorEdits, setFloorEdits] = useState(() => new Map());
   const [createForm, setCreateForm] = useState({ roomId: '', floor: '' });
   const [selectedRoomId, setSelectedRoomId] = useState('');
@@ -32,17 +35,54 @@ export default function RoomManagementApp() {
 
   useEffect(() => {
     let active = true;
-    requestJson('/api/rooms')
-      .then((loadedRooms) => {
-        if (active) {
-          setRooms(loadedRooms);
+    async function loadRooms() {
+      try {
+        const loadedRooms = await requestJson('/api/rooms');
+        if (!active) {
+          return;
         }
-      })
-      .catch((error) => {
+
+        setRooms(loadedRooms);
+        const occupiedRoomResults = await Promise.all(
+          loadedRooms
+            .filter((room) => room.roomStatus === 'Occupied')
+            .map(async (room) => {
+              try {
+                const details = await requestJson(`/api/rooms/${encodeURIComponent(room.roomId)}`);
+                return { roomId: room.roomId, availableBeds: countAvailableBeds(details) };
+              } catch (error) {
+                return { roomId: room.roomId, error: error.message };
+              }
+            }),
+        );
+        if (!active) {
+          return;
+        }
+
+        const vacantRooms = loadedRooms
+          .filter((room) => room.roomStatus === 'Vacant')
+          .map((room) => [room.roomId, room.capacity]);
+        const occupiedRooms = occupiedRoomResults
+          .filter((result) => result.availableBeds !== undefined)
+          .map((result) => [result.roomId, result.availableBeds]);
+        setAvailableBedsByRoom(Object.fromEntries([...vacantRooms, ...occupiedRooms]));
+        setBedAvailabilityErrors(Object.fromEntries(
+          occupiedRoomResults
+            .filter((result) => result.error)
+            .map((result) => [result.roomId, result.error]),
+        ));
+      } catch (error) {
         if (active) {
           setErrorMessage(error.message);
         }
-      });
+      } finally {
+        if (active) {
+          setBedAvailabilityLoading(false);
+        }
+      }
+    }
+
+    loadRooms();
     return () => {
       active = false;
     };
@@ -56,10 +96,20 @@ export default function RoomManagementApp() {
     let active = true;
     setDetailsLoading(true);
     setDetailsError('');
+    setSelectedRoomDetails(null);
     requestJson(`/api/rooms/${encodeURIComponent(selectedRoomId)}`)
       .then((room) => {
         if (active) {
           setSelectedRoomDetails(room);
+          setAvailableBedsByRoom((currentBeds) => ({
+            ...currentBeds,
+            [room.roomId]: countAvailableBeds(room),
+          }));
+          setBedAvailabilityErrors((currentErrors) => {
+            const nextErrors = { ...currentErrors };
+            delete nextErrors[room.roomId];
+            return nextErrors;
+          });
         }
       })
       .catch((error) => {
@@ -78,6 +128,15 @@ export default function RoomManagementApp() {
       active = false;
     };
   }, [selectedRoomId, detailsRequest]);
+
+  useEffect(() => {
+    if (selectedRoomId) {
+      document.getElementById('room-details-panel')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  }, [selectedRoomId]);
 
   async function submit(action) {
     setBusy(true);
@@ -101,6 +160,12 @@ export default function RoomManagementApp() {
       });
       setRooms((currentRooms) => [...currentRooms, room]
         .sort((left, right) => left.floor.localeCompare(right.floor) || left.roomId.localeCompare(right.roomId)));
+      if (room.roomStatus === 'Vacant') {
+        setAvailableBedsByRoom((currentBeds) => ({
+          ...currentBeds,
+          [room.roomId]: room.capacity,
+        }));
+      }
       setCreateForm({ roomId: '', floor: '' });
       setMessage('Room created.');
     });
@@ -127,7 +192,14 @@ export default function RoomManagementApp() {
     });
   }
 
+  function viewRoomDetails(roomId) {
+    setSelectedRoomId(roomId);
+    setDetailsRequest((currentRequest) => currentRequest + 1);
+  }
+
   const roomsByFloor = groupRoomsByFloor(rooms);
+  const occupiedRoomCount = rooms.filter((room) => room.roomStatus === 'Occupied').length;
+  const vacantRoomCount = rooms.filter((room) => room.roomStatus === 'Vacant').length;
 
   return (
     <section className="room-management" aria-labelledby="room-management-title">
@@ -140,6 +212,147 @@ export default function RoomManagementApp() {
 
       {message && <p className="notice" role="status">{message}</p>}
       {errorMessage && <p className="notice error" role="alert">{errorMessage}</p>}
+
+      <section
+        className="room-panel room-map-panel"
+        aria-labelledby="room-map-title"
+        aria-busy={bedAvailabilityLoading}
+      >
+        <header className="room-map-heading">
+          <div>
+            <h3 id="room-map-title">Room map</h3>
+            <p className="room-map-summary">
+              <strong>{occupiedRoomCount}</strong> occupied rooms
+              <span aria-hidden="true"> / </span>
+              <strong>{vacantRoomCount}</strong> vacant rooms
+            </p>
+          </div>
+        </header>
+        {Object.keys(bedAvailabilityErrors).length > 0 && (
+          <p className="notice error" role="alert">
+            Could not load remaining beds for Rooms {Object.keys(bedAvailabilityErrors).join(', ')}:{' '}
+            {Object.values(bedAvailabilityErrors)[0]}
+          </p>
+        )}
+        {rooms.length > 0 ? (
+          <div className="room-floor-map-list">
+            {Array.from(roomsByFloor, ([floor, floorRooms]) => (
+              <section className="room-floor-map" key={floor} aria-labelledby={`map-floor-${floor}`}>
+                <h4 id={`map-floor-${floor}`}>{floor}</h4>
+                <div className="room-map-tiles">
+                  {floorRooms.map((room) => {
+                    const availableBeds = availableBedsByRoom[room.roomId];
+                    const bedmarkCount = availableBeds === undefined ? room.capacity : availableBeds;
+                    const bedAvailabilityLabel = availableBeds === undefined
+                      ? bedAvailabilityLoading
+                        ? 'Loading remaining beds'
+                        : 'Remaining bed count unavailable'
+                      : `${availableBeds} of ${room.capacity} beds available`;
+                    return (
+                      <button
+                        type="button"
+                        className={`room-map-tile room-map-tile--${room.roomStatus.toLowerCase()}`}
+                        aria-pressed={selectedRoomId === room.roomId}
+                        onClick={() => viewRoomDetails(room.roomId)}
+                        key={room.roomId}
+                      >
+                        <span className="room-map-tile-info">
+                          <span className="room-map-room-id">{room.roomId}</span>
+                          <span className={`room-status room-status--${room.roomStatus.toLowerCase()}`}>
+                            {room.roomStatus}
+                          </span>
+                          <span className="room-map-capacity">{room.capacity} beds</span>
+                        </span>
+                        <span
+                          className="room-map-bedmarks"
+                          role="img"
+                          aria-label={bedAvailabilityLabel}
+                        >
+                          {Array.from({ length: bedmarkCount }, (_, index) => (
+                            <span
+                              className={availableBeds === undefined
+                                ? 'room-map-bedmark--loading'
+                                : 'room-map-bedmark--available'}
+                              key={index}
+                            />
+                          ))}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <p className="room-empty">
+            {bedAvailabilityLoading ? 'Loading Rooms…' : 'No Rooms have been created yet.'}
+          </p>
+        )}
+      </section>
+
+      {selectedRoomId && (
+        <section
+          id="room-details-panel"
+          className="room-panel room-details"
+          aria-labelledby="room-details-title"
+        >
+          <h3 id="room-details-title">Room Details</h3>
+          {detailsLoading && <p role="status">Loading Room details…</p>}
+          {detailsError && <p className="notice error" role="alert">{detailsError}</p>}
+          {selectedRoomDetails && (
+            <>
+              <dl className="room-detail-fields">
+                <dt>Room ID</dt>
+                <dd>{selectedRoomDetails.roomId}</dd>
+                <dt>Floor</dt>
+                <dd>{selectedRoomDetails.floor}</dd>
+                <dt>Capacity</dt>
+                <dd>{selectedRoomDetails.capacity} beds</dd>
+                <dt>Room Status</dt>
+                <dd>
+                  <span className={`room-status room-status--${selectedRoomDetails.roomStatus.toLowerCase()}`}>
+                    {selectedRoomDetails.roomStatus}
+                  </span>
+                </dd>
+              </dl>
+              <h4>Residents</h4>
+              {selectedRoomDetails.residents.length === 0 ? (
+                <p className="room-empty">No Resident records are assigned to this Room.</p>
+              ) : (
+                <div className="room-table-wrap">
+                  <table className="room-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Resident ID</th>
+                        <th scope="col">Full Name</th>
+                        <th scope="col">Resident Status</th>
+                        <th scope="col">Join Date</th>
+                        <th scope="col">Security Deposit</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedRoomDetails.residents.map((resident) => (
+                        <tr className={`resident-row resident-row--${resident.status.toLowerCase()}`} key={resident.residentId}>
+                          <th scope="row">{resident.residentId}</th>
+                          <td>{resident.fullName}</td>
+                          <td>
+                            <span className={`resident-status resident-status--${resident.status.toLowerCase()}`}>
+                              {resident.status}
+                            </span>
+                          </td>
+                          <td>{resident.joinDate}</td>
+                          <td>PKR {resident.securityDeposit}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       <section className="room-panel" aria-labelledby="create-room-title">
         <h3 id="create-room-title">Create Room</h3>
@@ -205,10 +418,7 @@ export default function RoomManagementApp() {
                         <button
                           type="button"
                           aria-pressed={selectedRoomId === room.roomId}
-                          onClick={() => {
-                            setSelectedRoomId(room.roomId);
-                            setDetailsRequest((currentRequest) => currentRequest + 1);
-                          }}
+                          onClick={() => viewRoomDetails(room.roomId)}
                         >
                           View details
                         </button>
@@ -232,64 +442,6 @@ export default function RoomManagementApp() {
         {rooms.length === 0 && <p className="room-empty">No Rooms have been created yet.</p>}
       </div>
 
-      {selectedRoomId && (
-        <section className="room-panel room-details" aria-labelledby="room-details-title">
-          <h3 id="room-details-title">Room Details</h3>
-          {detailsLoading && <p role="status">Loading Room details…</p>}
-          {detailsError && <p className="notice error" role="alert">{detailsError}</p>}
-          {selectedRoomDetails && (
-            <>
-              <dl className="room-detail-fields">
-                <dt>Room ID</dt>
-                <dd>{selectedRoomDetails.roomId}</dd>
-                <dt>Floor</dt>
-                <dd>{selectedRoomDetails.floor}</dd>
-                <dt>Capacity</dt>
-                <dd>{selectedRoomDetails.capacity} beds</dd>
-                <dt>Room Status</dt>
-                <dd>
-                  <span className={`room-status room-status--${selectedRoomDetails.roomStatus.toLowerCase()}`}>
-                    {selectedRoomDetails.roomStatus}
-                  </span>
-                </dd>
-              </dl>
-              <h4>Residents</h4>
-              {selectedRoomDetails.residents.length === 0 ? (
-                <p className="room-empty">No Resident records are assigned to this Room.</p>
-              ) : (
-                <div className="room-table-wrap">
-                  <table className="room-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Resident ID</th>
-                        <th scope="col">Full Name</th>
-                        <th scope="col">Resident Status</th>
-                        <th scope="col">Join Date</th>
-                        <th scope="col">Security Deposit</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedRoomDetails.residents.map((resident) => (
-                        <tr className={`resident-row resident-row--${resident.status.toLowerCase()}`} key={resident.residentId}>
-                          <th scope="row">{resident.residentId}</th>
-                          <td>{resident.fullName}</td>
-                          <td>
-                            <span className={`resident-status resident-status--${resident.status.toLowerCase()}`}>
-                              {resident.status}
-                            </span>
-                          </td>
-                          <td>{resident.joinDate}</td>
-                          <td>PKR {resident.securityDeposit}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-      )}
     </section>
   );
 }
