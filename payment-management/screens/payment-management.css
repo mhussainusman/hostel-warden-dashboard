@@ -26,8 +26,16 @@
 }
 
 .payment-guidance {
-  color: #596875;
-  line-height: 1.5;
+  margin: 16px 0 18px;
+  padding: 14px 18px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-left: 4px solid #286b99;
+  border-radius: 12px;
+  color: #1b3d52;
+  background: rgb(255 255 255 / 88%);
+  box-shadow: 0 8px 22px rgb(18 51 74 / 10%);
+  line-height: 1.6;
+  backdrop-filter: blur(12px) saturate(120%);
 }
 
 .payment-table-wrap {
