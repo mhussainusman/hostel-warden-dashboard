@@ -68,28 +68,9 @@ function isDuplicateRoomId(error) {
 }
 
 // FR-11: Room Status uses Resident Management's public residents-by-Room query.
-export function createRoomService({ repository, residentManagement, paymentManagement, now = Date.now }) {
+export function createRoomService({ repository, residentManagement, now = Date.now }) {
   if (!residentManagement || typeof residentManagement.listResidentsByRoomId !== 'function') {
     throw new TypeError('Room Management requires Resident Management’s public listResidentsByRoomId interface.');
-  }
-
-  // FR-05, MF-05, Conversation 6, NFR-04: Payment Status is shown per Resident and never sets Room Status.
-  function addPaymentStatuses(details) {
-    if (!paymentManagement) {
-      return details;
-    }
-    const { month, statuses } = paymentManagement.getCurrentPaymentStatuses(
-      details.residents.filter(({ status }) => status === 'Active').map(({ residentId }) => residentId),
-    );
-    const statusById = new Map(statuses.map(({ residentId, status }) => [residentId, status]));
-    return {
-      ...details,
-      paymentMonth: month,
-      residents: details.residents.map((resident) => ({
-        ...resident,
-        paymentStatus: statusById.get(resident.residentId) ?? null,
-      })),
-    };
   }
 
   return {
@@ -115,7 +96,7 @@ export function createRoomService({ repository, residentManagement, paymentManag
         return null;
       }
 
-      return addPaymentStatuses(toRoomDetails(room, residentManagement.listResidentsByRoomId(roomId)));
+      return toRoomDetails(room, residentManagement.listResidentsByRoomId(roomId));
     },
 
     createRoom(data) {

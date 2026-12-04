@@ -336,7 +336,6 @@ export default function RoomManagementApp() {
                         <th scope="col">Resident Status</th>
                         <th scope="col">Join Date</th>
                         <th scope="col">Security Deposit</th>
-                        <th scope="col">Payment Status ({selectedRoomDetails.paymentMonth})</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -351,7 +350,6 @@ export default function RoomManagementApp() {
                           </td>
                           <td>{resident.joinDate}</td>
                           <td>PKR {resident.securityDeposit}</td>
-                          <td>{resident.paymentStatus || '—'}</td>
                         </tr>
                       ))}
                     </tbody>

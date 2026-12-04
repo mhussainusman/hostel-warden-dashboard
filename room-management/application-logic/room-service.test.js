@@ -415,32 +415,3 @@ test('protects Room routes with Authentication and returns Room capacity via the
   assert.equal(roomManagement.updateActivity, undefined);
   assert.equal(roomManagement.deleteActivity, undefined);
 });
-
-test('Room details show Payment Status separately without changing Room Status', (t) => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), 'hostel-room-payment-status-'));
-  const repository = createRoomRepository({ databasePath: path.join(directory, 'rooms.sqlite') });
-  t.after(() => {
-    repository.close();
-    rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-  });
-  const residents = [
-    { residentId: 'RES-001', roomId: 'A-1', status: 'Active' },
-    { residentId: 'RES-OLD', roomId: 'A-1', status: 'Departed' },
-  ];
-  const service = createRoomService({
-    repository,
-    residentManagement: { listResidentsByRoomId: () => residents },
-    paymentManagement: {
-      getCurrentPaymentStatuses: (ids) => ({
-        month: '2026-03',
-        statuses: ids.map((residentId) => ({ residentId, status: 'Unpaid' })),
-      }),
-    },
-  });
-  service.createRoom(validRoom());
-
-  const details = service.getRoomDetails('A-1');
-  assert.equal(details.roomStatus, 'Occupied');
-  assert.equal(details.paymentMonth, '2026-03');
-  assert.deepEqual(details.residents.map(({ paymentStatus }) => paymentStatus), ['Unpaid', null]);
-});

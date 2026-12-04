@@ -199,14 +199,7 @@ async function startServer() {
       },
     };
     residentManagement = createResidentManagement({ roomManagement: roomManagementInterface });
-    roomManagement = createRoomManagement({
-      residentManagement,
-      paymentManagement: {
-        getCurrentPaymentStatuses(residentIds) {
-          return paymentManagement.getCurrentPaymentStatuses(residentIds);
-        },
-      },
-    });
+    roomManagement = createRoomManagement({ residentManagement });
     maintenanceTracking = createMaintenanceTracking({
       roomManagement: {
         getRoomCapacity(roomId) {
